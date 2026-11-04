@@ -14,6 +14,7 @@ import java.time.LocalDate;
 @Builder
 @Entity
 @Table(name = "doc")
+@ToString
 public class Doc {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -42,6 +43,7 @@ public class Doc {
     @JoinColumn(name = "location_id", nullable = true)
     private LocationDetails locationDetails;
 
+    @ToString.Exclude
     @OneToOne(mappedBy = "doc", cascade = CascadeType.ALL, orphanRemoval = true)
     private Contact contact;
 

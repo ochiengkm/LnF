@@ -6,6 +6,7 @@ import com.finder.LnF.location.LocationRepository;
 import com.finder.LnF.mailService.EmailService;
 import com.finder.LnF.utils.ResponseEntity;
 import jakarta.mail.MessagingException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -139,6 +140,7 @@ public class DocService {
         return response;
     }
 
+    @Transactional
     public ResponseEntity<?> requestDocument(LocalDate dob) throws MessagingException {
 
         String userId;
@@ -148,14 +150,32 @@ public class DocService {
             throw new RuntimeException(e);
         }
 
-
         var contactDetails = contactRepository.findByUsername(userId).orElse(null);
         String email = Objects.requireNonNull(contactDetails).getEmail();
 
         var doc = docRepository.findDocByDob(dob).filter(document
                 -> document.getContact().equals(contactDetails)).orElse(null);
         if (doc != null) {
+            log.info("Document found: {}", doc != null);
+
+            try {
+                log.info("UploadedBy: {}", doc.getUploadedBy());
+                String uploadedBy = doc.getUploadedBy();
+                log.info("Finding contact details for uploadedBy: {}", uploadedBy);
+
+                var uploader = contactRepository.findByUsername(uploadedBy).orElse(null);
+                log.info("Uploader details: {}", uploader);
+
+                String emailUploader = Objects.requireNonNull(uploader).getEmail();
+                emailService.sendEmailAlert(emailUploader);
+                log.info("Sending email to uploader: {}", emailUploader);
+
+            } catch (MessagingException e) {
+                log.info("Error sending email", e);
+            }
+
             return emailService.sendFoundEmail(email);
+
         }
         else {
             return ResponseEntity.builder()

@@ -53,7 +53,7 @@ public class EmailService {
 
             helper.setTo(emailAddress);
             helper.setSubject(SUBJECT);
-            helper.setText(messageBody, true);
+            helper.setText(messageBody,true);
             javaMailSender.send(message);
 
             return ResponseEntity.builder()
@@ -61,6 +61,50 @@ public class EmailService {
                     .statusCode(HttpStatus.OK.value())
                     .build();
 
+        } else {
+            return ResponseEntity.builder()
+                    .statusCode(HttpStatus.UNAUTHORIZED.value())
+                    .message("Please set Contact Details First")
+                    .build();
+        }
+    }
+
+    public ResponseEntity<?> sendEmailAlert(String userName) throws MessagingException {
+
+//        String userName;
+//        try {
+//            userName = getPrincipal();
+//        } catch (AccessDeniedException e) {
+//            throw new RuntimeException(e);
+//        }
+
+        String messageBody = "<html>" + "<body>"
+                + "Dear " + userName + "," + "<br>"
+                + "<br>"
+                + "<p>" + "The owner of the document that you uploaded has been found has been found."
+                + "<br>" + " Please login with your credentials to view details."
+                + "</p>" + "<br>"
+                + "<br><br>" +
+                "<p>Best Regards,</p>" +
+                "<p>The LnF Team</p>"+
+                "</body>" + "</html>";
+
+        var contact = contactRepository.findByUsername(userName).orElse(null);
+        if(contact != null){
+            String emailAddress = contact.getEmail();
+
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true);
+
+            helper.setTo(emailAddress);
+            helper.setSubject(SUBJECT);
+            helper.setText(messageBody, true);
+            javaMailSender.send(message);
+
+            return ResponseEntity.builder()
+                    .message("Email Sent Successfully")
+                    .statusCode(HttpStatus.OK.value())
+                    .build();
         } else {
             return ResponseEntity.builder()
                     .statusCode(HttpStatus.UNAUTHORIZED.value())

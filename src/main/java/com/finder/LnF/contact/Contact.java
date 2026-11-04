@@ -3,10 +3,7 @@ package com.finder.LnF.contact;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.finder.LnF.document.Doc;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Data
 @NoArgsConstructor
@@ -14,6 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @Entity
 @Table(name = "contact")
+@ToString
 public class
 
 Contact {
@@ -36,6 +34,7 @@ Contact {
     @Enumerated(EnumType.STRING)
     private ContactFlag contactFlag;
 
+    @ToString.Exclude
     @JsonIgnore
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doc_id", nullable = false)
