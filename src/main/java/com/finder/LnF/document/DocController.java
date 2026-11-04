@@ -30,13 +30,22 @@ public class DocController {
     }
 
     @GetMapping("/request")
-    public ResponseEntity<?> requestDoc(@RequestParam LocalDate dob) throws MessagingException {
-        return docService.requestDocument(dob);
+    public ResponseEntity<?> requestDoc(@RequestParam String documentNo, @RequestParam LocalDate dob) throws MessagingException {
+        return docService.requestDocument(documentNo, dob);
     }
 
+    @PatchMapping("/confirm-pickup")
+    public ResponseEntity<?> confirmPickup(@RequestParam String documentNo) {
+        return docService.confirmPickup(documentNo);
+    }
 
-//    @PatchMapping("/update-details")
-//    public ResponseEntity<Doc> updateDoc(@RequestBody DocDTO doc, @RequestParam String documentNo){
-//        return docService.updateDocument(doc, documentNo);
-//    }
+    @PatchMapping("/confirm-delivery")
+    public ResponseEntity<?> confirmDelivery(@RequestParam String documentNo) {
+        return docService.confirmDelivery(documentNo);
+    }
+
+    @PatchMapping("/update-details")
+    public ResponseEntity<Doc> updateDoc(@RequestBody DocDTO doc, @RequestParam String documentNo) {
+        return docService.updateDocument(doc, documentNo);
+    }
 }

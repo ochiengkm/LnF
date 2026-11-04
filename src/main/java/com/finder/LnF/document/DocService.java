@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.file.AccessDeniedException;
 import java.time.LocalDate;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -52,6 +53,16 @@ public class DocService {
                 response.setEntity(docRepository.save(doc));
                 response.setStatusCode(201);
                 response.setMessage("Successfully captured document " + doc.getDocumentNo());
+
+                // Notify seeker if they registered for this document
+                contactRepository.findSeekerByDocumentNo(docRequest.getDocumentNo()).ifPresent(seeker -> {
+                    try {
+                        emailService.sendFoundEmail(seeker.getEmail());
+                        log.info("Notified seeker: {}", seeker.getEmail());
+                    } catch (MessagingException e) {
+                        log.warn("Failed to notify seeker", e);
+                    }
+                });
             } else{
                 log.warn("Document already exists");
                 response.setMessage("Document already exists!");
@@ -112,26 +123,23 @@ public class DocService {
         return response;
     }
 
-    public ResponseEntity<Doc> updateDocument(DocDTO docDTO, String documentNo){// Was not Updating properly
+    public ResponseEntity<Doc> updateDocument(DocDTO docDTO, String documentNo) {
         ResponseEntity<Doc> response = new ResponseEntity<>();
         Optional<Doc> doc = docRepository.findByDocumentNo(documentNo);
 
         try {
             if (doc.isPresent()) {
                 var updatedDoc = doc.get();
-                updatedDoc = Doc.builder()
-                        .documentNo(docDTO.getDocumentNo())
-                        .dob(docDTO.getDob())
-                        .officialDocumentNames(docDTO.getOfficialDocumentNames())
-                        .description(docDTO.getDescription())
-                        .build();
+                updatedDoc.setDocumentNo(docDTO.getDocumentNo());
+                updatedDoc.setDob(docDTO.getDob());
+                updatedDoc.setOfficialDocumentNames(docDTO.getOfficialDocumentNames());
+                updatedDoc.setDescription(docDTO.getDescription());
 
                 docRepository.save(updatedDoc);
                 response.setMessage("Document details updated successfully");
                 response.setStatusCode(200);
-            }
-            else {
-                response.setMessage("Document Does not exist");
+            } else {
+                response.setMessage("Document does not exist");
                 response.setStatusCode(400);
             }
         } catch (Exception e) {
@@ -141,7 +149,7 @@ public class DocService {
     }
 
     @Transactional
-    public ResponseEntity<?> requestDocument(LocalDate dob) throws MessagingException {
+    public ResponseEntity<?> requestDocument(String documentNo, LocalDate dob) throws MessagingException {
 
         String userId;
         try {
@@ -153,36 +161,50 @@ public class DocService {
         var contactDetails = contactRepository.findByUsername(userId).orElse(null);
         String email = Objects.requireNonNull(contactDetails).getEmail();
 
-        var doc = docRepository.findDocByDob(dob).filter(document
-                -> document.getContact().equals(contactDetails)).orElse(null);
+        var doc = docRepository.findByDocumentNoAndDob(documentNo, dob).orElse(null);
         if (doc != null) {
-            log.info("Document found: {}", doc != null);
-
+            log.info("Document found for documentNo: {}", documentNo);
             try {
-                log.info("UploadedBy: {}", doc.getUploadedBy());
                 String uploadedBy = doc.getUploadedBy();
-                log.info("Finding contact details for uploadedBy: {}", uploadedBy);
-
                 var uploader = contactRepository.findByUsername(uploadedBy).orElse(null);
-                log.info("Uploader details: {}", uploader);
-
-                String emailUploader = Objects.requireNonNull(uploader).getEmail();
-                emailService.sendEmailAlert(emailUploader);
-                log.info("Sending email to uploader: {}", emailUploader);
-
+                if (uploader != null) {
+                    emailService.sendEmailAlert(uploader.getUsername());
+                    log.info("Notified finder: {}", uploadedBy);
+                }
             } catch (MessagingException e) {
-                log.info("Error sending email", e);
+                log.warn("Error notifying finder", e);
             }
-
             return emailService.sendFoundEmail(email);
-
-        }
-        else {
+        } else {
             return ResponseEntity.builder()
                     .statusCode(HttpStatus.NOT_FOUND.value())
-                    .message("Try again some time later, doc not found.")
+                    .message("Incorrect PIN or document not found.")
                     .build();
         }
+    }
+
+    @Transactional
+    public ResponseEntity<?> confirmPickup(String documentNo) {
+        ResponseEntity<?> response = new ResponseEntity<>();
+        var doc = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found"));
+        doc.setCollected(true);
+        docRepository.save(doc);
+        response.setMessage("Document pickup confirmed");
+        response.setStatusCode(200);
+        return response;
+    }
+
+    @Transactional
+    public ResponseEntity<?> confirmDelivery(String documentNo) {
+        ResponseEntity<?> response = new ResponseEntity<>();
+        var doc = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found"));
+        doc.setDelivered(true);
+        docRepository.save(doc);
+        response.setMessage("Document delivery confirmed");
+        response.setStatusCode(200);
+        return response;
     }
 
     private String getPrincipal() throws AccessDeniedException {

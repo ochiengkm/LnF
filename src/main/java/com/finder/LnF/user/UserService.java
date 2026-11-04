@@ -67,6 +67,26 @@ public class UserService implements UserDetailsService {
         return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
     }
 
+    public ResponseEntity<?> registerSeeker(AuthRequest authRequest) {
+        String username = authRequest.getUsername();
+        if (userRepository.findByUsername(username).isEmpty()) {
+            User user = new User();
+            user.setUsername(username);
+            user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
+            user.setUserType("SEEKER");
+            userRepository.save(user);
+            return ResponseEntity.builder()
+                    .message("Seeker registered. You will be notified when your document is found.")
+                    .statusCode(HttpStatus.CREATED.value())
+                    .entity(user).build();
+        } else {
+            return ResponseEntity.builder()
+                    .message("Document number already registered")
+                    .statusCode(HttpStatus.BAD_REQUEST.value())
+                    .entity(null).build();
+        }
+    }
+
     public ResponseEntity<?> registerAdmin(AuthRequest authRequest) {
 
         String username = authRequest.getUsername();

@@ -23,6 +23,11 @@ public class AuthController {
         return userService.registerUser(authRequest);
     }
 
+    @PostMapping("/seeker/signup")
+    public ResponseEntity<?> registerSeeker(@RequestBody AuthRequest authRequest) {
+        return userService.registerSeeker(authRequest);
+    }
+
     @DeleteMapping("/user/self-delete")
     public ResponseEntity<?> deleteUser(@RequestParam String username){
         return userService.deleteUser(username);

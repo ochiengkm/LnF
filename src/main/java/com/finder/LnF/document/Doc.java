@@ -47,4 +47,10 @@ public class Doc {
     @OneToOne(mappedBy = "doc", cascade = CascadeType.ALL, orphanRemoval = true)
     private Contact contact;
 
+    @Column(name = "is_delivered", nullable = false)
+    private boolean isDelivered = false;
+
+    @Column(name = "is_collected", nullable = false)
+    private boolean isCollected = false;
+
 }

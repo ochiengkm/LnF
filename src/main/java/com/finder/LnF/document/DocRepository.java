@@ -14,6 +14,9 @@ public interface DocRepository extends JpaRepository<Doc, Long> {
 
     Optional<Doc>findByDocumentTypeAndDocumentNo(DocType documentType, String documentNo);
 
-    @Query(value = "SELECT d FROM Doc d WHERE d.dob = :dob ")
-    Optional<Doc> findDocByDob(@Param("dob") LocalDate dob);
+    @Query(value = "SELECT d FROM Doc d WHERE d.documentNo = :documentNo AND d.dob = :dob")
+    Optional<Doc> findByDocumentNoAndDob(@Param("documentNo") String documentNo, @Param("dob") LocalDate dob);
+
+    @Query(value = "SELECT d FROM Doc d WHERE d.documentNo = :documentNo AND d.uploadedBy IS NOT NULL")
+    Optional<Doc> findPendingSeekerDoc(@Param("documentNo") String documentNo);
 }
