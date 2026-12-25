@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
 import java.util.Optional;
 @Repository
 public interface DocRepository extends JpaRepository<Doc, Long> {
@@ -15,9 +14,6 @@ public interface DocRepository extends JpaRepository<Doc, Long> {
     Optional<Doc>findByDocumentNo(@Param("documentNo") String documentNo);
 
     Optional<Doc>findByDocumentTypeAndDocumentNo(DocType documentType, String documentNo);
-
-    @Query(value = "SELECT d FROM Doc d WHERE d.documentNo = :documentNo AND d.dob = :dob")
-    Optional<Doc> findByDocumentNoAndDob(@Param("documentNo") String documentNo, @Param("dob") LocalDate dob);
 
     @Query(value = "SELECT d FROM Doc d WHERE d.documentNo = :documentNo AND d.uploadedBy IS NOT NULL")
     Optional<Doc> findPendingSeekerDoc(@Param("documentNo") String documentNo);

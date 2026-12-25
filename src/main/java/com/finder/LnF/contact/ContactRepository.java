@@ -10,7 +10,8 @@ import java.util.Optional;
 @Repository
 public interface ContactRepository extends JpaRepository<Contact, Long> {
 
-    Optional<Contact> findByUsernameAndContactFlag(String username, ContactFlag contactFlag);
+    @Query("SELECT c FROM Contact c WHERE c.doc.documentNo = :documentNo AND c.contactFlag = :flag")
+    Optional<Contact> findByDocumentNoAndFlag(@Param("documentNo") String documentNo, @Param("flag") ContactFlag flag);
 
     @Query("SELECT c FROM Contact c WHERE c.doc.documentNo = :documentNo AND c.contactFlag = 'SEEKER'")
     Optional<Contact> findSeekerByDocumentNo(@Param("documentNo") String documentNo);

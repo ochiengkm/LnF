@@ -8,6 +8,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.List;
 
@@ -42,6 +43,7 @@ public class LocationDetails {
     private String nearestGokFacility;
 
     @JsonIgnore
+    @BatchSize(size = 20)
     @OneToMany(mappedBy = "locationDetails", fetch = FetchType.LAZY)
     private List<Doc> docs;
 }

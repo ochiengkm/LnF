@@ -38,7 +38,7 @@ public class Contact {
 
     @ToString.Exclude
     @JsonIgnore
-    @OneToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "doc_id", nullable = false)
     private Doc doc;
 

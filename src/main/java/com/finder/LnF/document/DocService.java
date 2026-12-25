@@ -1,6 +1,5 @@
 package com.finder.LnF.document;
 
-import com.finder.LnF.contact.ContactFlag;
 import com.finder.LnF.contact.ContactRepository;
 import com.finder.LnF.location.LocationRepository;
 import com.finder.LnF.mailService.EmailService;
@@ -15,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -29,6 +29,7 @@ public class DocService {
     private final EmailService emailService;
     private final ContactRepository contactRepository;
     private final PinAttemptService pinAttemptService;
+    private final PasswordEncoder passwordEncoder;
 
     public ResponseEntity<ApiResponse<DocResponse>> captureDoc(DocDTO docRequest, DocType docType) {
         String username = SecurityUtils.getPrincipal();
@@ -41,7 +42,7 @@ public class DocService {
         Doc doc = Doc.builder()
                 .documentType(docType)
                 .documentNo(docRequest.getDocumentNo())
-                .dob(docRequest.getDob())
+                .dob(passwordEncoder.encode(docRequest.getDob().toString()))
                 .officialDocumentNames(docRequest.getOfficialDocumentNames())
                 .description(docRequest.getDescription())
                 .uploadedBy(username)
@@ -99,9 +100,13 @@ public class DocService {
         }
         var location = found.getLocationDetails();
         if (location != null) {
-            locationRepository.delete(location);
+            found.setLocationDetails(null);
+            docRepository.save(found);
         }
         docRepository.delete(found);
+        if (location != null) {
+            locationRepository.delete(location);
+        }
         return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Document deleted").build());
     }
 
@@ -137,7 +142,9 @@ public class DocService {
                             .message("Too many failed attempts. This document is temporarily locked.").build());
         }
 
-        var doc = docRepository.findByDocumentNoAndDob(docNo, request.getDob()).orElse(null);
+        var doc = docRepository.findByDocumentNo(docNo)
+                .filter(d -> passwordEncoder.matches(request.getDob().toString(), d.getDob()))
+                .orElse(null);
         if (doc == null) {
             pinAttemptService.recordFailure(docNo);
             return ResponseEntity.status(HttpStatus.NOT_FOUND)

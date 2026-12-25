@@ -1,14 +1,12 @@
 package com.finder.LnF.document;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.finder.LnF.contact.Contact;
 import com.finder.LnF.location.LocationDetails;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -31,7 +29,7 @@ public class Doc {
 
     @JsonIgnore
     @Column(name = "dob", nullable = false)
-    private LocalDate dob;
+    private String dob;
 
     @Column(name = "official_document_names", nullable = false)
     private String officialDocumentNames;
@@ -47,10 +45,6 @@ public class Doc {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "location_id")
     private LocationDetails locationDetails;
-
-    @ToString.Exclude
-    @OneToOne(mappedBy = "doc", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Contact contact;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
