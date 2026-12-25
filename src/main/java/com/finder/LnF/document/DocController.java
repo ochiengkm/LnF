@@ -21,7 +21,7 @@ public class DocController {
 
     @Operation(summary = "Search for a document by type and number")
     @GetMapping("/find")
-    public ResponseEntity<ApiResponse<Doc>> findDoc(
+    public ResponseEntity<ApiResponse<DocResponse>> findDoc(
             @Parameter(description = "Document type") @RequestParam DocType docType,
             @Parameter(description = "Document number") @RequestParam String documentNo) {
         return docService.findDocument(docType, documentNo);
@@ -36,15 +36,15 @@ public class DocController {
 
     @Operation(summary = "Finder captures a found document")
     @PostMapping("/capture")
-    public ResponseEntity<ApiResponse<Doc>> captureDoc(
+    public ResponseEntity<ApiResponse<DocResponse>> captureDoc(
             @Valid @RequestBody DocDTO doc,
             @Parameter(description = "Document type") @RequestParam DocType docType) {
         return docService.captureDoc(doc, docType);
     }
 
-    @Operation(summary = "Delete a document")
+    @Operation(summary = "Delete a document (finder or admin only)")
     @DeleteMapping("/delete")
-    public ResponseEntity<ApiResponse<Doc>> deleteDoc(@RequestParam String documentNo) {
+    public ResponseEntity<ApiResponse<?>> deleteDoc(@RequestParam String documentNo) {
         return docService.deleteDocument(documentNo);
     }
 
@@ -66,17 +66,17 @@ public class DocController {
         return docService.confirmDelivery(documentNo);
     }
 
-    @Operation(summary = "Update document details")
+    @Operation(summary = "Update document details (finder or admin only)")
     @PatchMapping("/update-details")
-    public ResponseEntity<ApiResponse<Doc>> updateDoc(
+    public ResponseEntity<ApiResponse<DocResponse>> updateDoc(
             @Valid @RequestBody DocDTO doc,
             @RequestParam String documentNo) {
         return docService.updateDocument(doc, documentNo);
     }
 
-    @Operation(summary = "List documents with pagination (admin/finder dashboard)")
+    @Operation(summary = "List documents with pagination (finder/admin only)")
     @GetMapping("/list")
-    public ResponseEntity<ApiResponse<Page<Doc>>> listDocs(
+    public ResponseEntity<ApiResponse<Page<DocResponse>>> listDocs(
             @Parameter(description = "Filter by document type (optional)") @RequestParam(required = false) DocType docType,
             @Parameter(description = "Filter by status (optional)") @RequestParam(required = false) DocStatus status,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {

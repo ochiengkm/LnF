@@ -14,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -29,12 +30,12 @@ public class DocService {
     private final ContactRepository contactRepository;
     private final PinAttemptService pinAttemptService;
 
-    public ResponseEntity<ApiResponse<Doc>> captureDoc(DocDTO docRequest, DocType docType) {
+    public ResponseEntity<ApiResponse<DocResponse>> captureDoc(DocDTO docRequest, DocType docType) {
         String username = SecurityUtils.getPrincipal();
 
         if (docRepository.findByDocumentNo(docRequest.getDocumentNo()).isPresent()) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.<Doc>builder().statusCode(400).message("Document already exists!").build());
+                    .body(ApiResponse.<DocResponse>builder().statusCode(400).message("Document already exists!").build());
         }
 
         Doc doc = Doc.builder()
@@ -59,58 +60,70 @@ public class DocService {
         });
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.<Doc>builder()
+                .body(ApiResponse.<DocResponse>builder()
                         .statusCode(201)
                         .message("Successfully captured document " + doc.getDocumentNo())
-                        .entity(doc)
+                        .entity(DocResponse.from(doc))
                         .build());
     }
 
-    public ResponseEntity<ApiResponse<Doc>> findDocument(DocType docType, String documentNo) {
+    public ResponseEntity<ApiResponse<DocResponse>> findDocument(DocType docType, String documentNo) {
         Optional<Doc> doc = docRepository.findByDocumentTypeAndDocumentNo(docType, documentNo);
         if (doc.isPresent()) {
             String label = docType.toString().replace("_", " ");
-            return ResponseEntity.ok(ApiResponse.<Doc>builder()
+            return ResponseEntity.ok(ApiResponse.<DocResponse>builder()
                     .statusCode(200)
                     .message(label + " Number: " + documentNo + " found")
-                    .entity(doc.get())
+                    .entity(DocResponse.from(doc.get()))
                     .build());
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.<Doc>builder()
+                .body(ApiResponse.<DocResponse>builder()
                         .statusCode(404)
                         .message("Document Number: " + documentNo + " not found")
                         .build());
     }
 
-    public ResponseEntity<ApiResponse<Doc>> deleteDocument(String documentNo) {
+    public ResponseEntity<ApiResponse<?>> deleteDocument(String documentNo) {
+        String username = SecurityUtils.getPrincipal();
         Optional<Doc> doc = docRepository.findByDocumentNo(documentNo);
         if (doc.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(ApiResponse.<Doc>builder().statusCode(404).message("Document not found").build());
+                    .body(ApiResponse.builder().statusCode(404).message("Document not found").build());
         }
-        var location = doc.get().getLocationDetails();
+        Doc found = doc.get();
+        boolean isAdmin = SecurityUtils.hasRole("ADMIN");
+        if (!isAdmin && !found.getUploadedBy().equals(username)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.builder().statusCode(403).message("Only the finder or an admin can delete this document").build());
+        }
+        var location = found.getLocationDetails();
         if (location != null) {
             locationRepository.delete(location);
         }
-        docRepository.delete(doc.get());
-        return ResponseEntity.ok(ApiResponse.<Doc>builder().statusCode(200).message("Document deleted").build());
+        docRepository.delete(found);
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Document deleted").build());
     }
 
-    public ResponseEntity<ApiResponse<Doc>> updateDocument(DocDTO docDTO, String documentNo) {
+    public ResponseEntity<ApiResponse<DocResponse>> updateDocument(DocDTO docDTO, String documentNo) {
+        String username = SecurityUtils.getPrincipal();
         Optional<Doc> existing = docRepository.findByDocumentNo(documentNo);
         if (existing.isEmpty()) {
             return ResponseEntity.badRequest()
-                    .body(ApiResponse.<Doc>builder().statusCode(400).message("Document does not exist").build());
+                    .body(ApiResponse.<DocResponse>builder().statusCode(400).message("Document does not exist").build());
         }
-        var doc = existing.get();
-        // documentNo is intentionally NOT updated — it is the business key
-        doc.setDob(docDTO.getDob());
+        Doc doc = existing.get();
+        boolean isAdmin = SecurityUtils.hasRole("ADMIN");
+        if (!isAdmin && !doc.getUploadedBy().equals(username)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.<DocResponse>builder().statusCode(403).message("Only the finder or an admin can update this document").build());
+        }
+        // documentNo and dob are intentionally NOT updated — they are immutable after capture
         doc.setOfficialDocumentNames(docDTO.getOfficialDocumentNames());
         doc.setDescription(docDTO.getDescription());
         docRepository.save(doc);
-        return ResponseEntity.ok(ApiResponse.<Doc>builder()
-                .statusCode(200).message("Document details updated successfully").entity(doc).build());
+        return ResponseEntity.ok(ApiResponse.<DocResponse>builder()
+                .statusCode(200).message("Document details updated successfully").entity(DocResponse.from(doc)).build());
     }
 
     @Transactional
@@ -135,21 +148,20 @@ public class DocService {
         log.info("PIN verified for document: {}", request.getDocumentNo());
 
         // Notify the finder
-        contactRepository.findByUsernameAndContactFlag(doc.getUploadedBy(), ContactFlag.FINDER)
-                .ifPresent(finderContact -> {
-                    try {
-                        emailService.sendFinderAlert(finderContact.getEmail(), finderContact.getFullName());
-                        log.info("Notified finder: {}", doc.getUploadedBy());
-                    } catch (MessagingException e) {
-                        log.warn("Error notifying finder", e);
-                    }
-                });
+        contactRepository.findFinderByDocumentNo(docNo).ifPresent(finderContact -> {
+            try {
+                emailService.sendFinderAlert(finderContact.getEmail(), finderContact.getFullName());
+                log.info("Notified finder: {}", finderContact.getEmail());
+            } catch (MessagingException e) {
+                log.warn("Error notifying finder", e);
+            }
+        });
 
-        // Notify the seeker
-        var seekerContact = contactRepository.findByUsernameAndContactFlag(userId, ContactFlag.SEEKER).orElse(null);
+        // Notify the seeker — scoped to this specific document
+        var seekerContact = contactRepository.findSeekerByDocumentNo(docNo).orElse(null);
         if (seekerContact == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(ApiResponse.builder().statusCode(401).message("Please set your contact details first.").build());
+            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                    .body(ApiResponse.builder().statusCode(422).message("Please set your contact details for this document first.").build());
         }
 
         try {
@@ -169,7 +181,12 @@ public class DocService {
                 .orElseThrow(() -> new NoSuchElementException("Document not found"));
 
         var seekerContact = contactRepository.findSeekerByDocumentNo(documentNo).orElse(null);
-        if (seekerContact != null && !seekerContact.getUsername().equals(username)) {
+        if (seekerContact == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.builder().statusCode(403)
+                            .message("No seeker contact registered for this document").build());
+        }
+        if (!seekerContact.getUsername().equals(username)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(ApiResponse.builder().statusCode(403)
                             .message("Not authorised to confirm pickup for this document").build());
@@ -197,7 +214,8 @@ public class DocService {
         return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Document delivery confirmed").build());
     }
 
-    public ResponseEntity<ApiResponse<Page<Doc>>> listDocuments(
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'USER')")
+    public ResponseEntity<ApiResponse<Page<DocResponse>>> listDocuments(
             DocType docType, DocStatus status, Pageable pageable) {
         Page<Doc> page;
         if (docType != null && status != null) {
@@ -209,8 +227,8 @@ public class DocService {
         } else {
             page = docRepository.findAll(pageable);
         }
-        return ResponseEntity.ok(ApiResponse.<Page<Doc>>builder()
-                .statusCode(200).message("Documents retrieved").entity(page).build());
+        return ResponseEntity.ok(ApiResponse.<Page<DocResponse>>builder()
+                .statusCode(200).message("Documents retrieved").entity(page.map(DocResponse::from)).build());
     }
 
     public ResponseEntity<ApiResponse<?>> getDocumentStatus(String documentNo) {
@@ -229,4 +247,3 @@ public class DocService {
 
     public record DocStatusResponse(String documentNo, DocType documentType, DocStatus status) {}
 }
-

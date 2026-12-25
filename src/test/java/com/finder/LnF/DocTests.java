@@ -1,16 +1,15 @@
 package com.finder.LnF;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.finder.LnF.document.Doc;
-import com.finder.LnF.document.DocDTO;
-import com.finder.LnF.document.DocService;
-import com.finder.LnF.document.DocType;
+import com.finder.LnF.document.*;
+import com.finder.LnF.mailService.EmailService;
 import com.finder.LnF.utils.ApiResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -36,8 +35,11 @@ class DocTests {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private DocService docService;
+
+    @MockitoBean
+    private EmailService emailService;
 
     @Test
     @WithMockUser(username = "testfinder")
@@ -51,7 +53,7 @@ class DocTests {
 
         when(docService.captureDoc(any(DocDTO.class), eq(DocType.NATIONAL_ID)))
                 .thenReturn(ResponseEntity.status(201)
-                        .body(ApiResponse.<Doc>builder()
+                        .body(ApiResponse.<DocResponse>builder()
                                 .statusCode(201)
                                 .message("Successfully captured document 12345678")
                                 .build()));

@@ -22,7 +22,7 @@ public class AdminController {
 
     @Operation(summary = "List all documents with optional filtering by type and status")
     @GetMapping("/documents")
-    public ResponseEntity<ApiResponse<Page<Doc>>> listDocuments(
+    public ResponseEntity<ApiResponse<Page<DocResponse>>> listDocuments(
             @RequestParam(required = false) DocType docType,
             @RequestParam(required = false) DocStatus status,
             @PageableDefault(size = 20, sort = "createdAt") Pageable pageable) {

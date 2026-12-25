@@ -3,6 +3,7 @@ package com.finder.LnF.location;
 import com.finder.LnF.document.DocRepository;
 import com.finder.LnF.document.DocType;
 import com.finder.LnF.utils.ApiResponse;
+import com.finder.LnF.utils.SecurityUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +24,16 @@ public class LocationService {
 
     @Transactional
     public ResponseEntity<ApiResponse<?>> setDocumentLocation(String documentNo, LocationDTO locationReq) {
+        String username = SecurityUtils.getPrincipal();
         var document = docRepository.findByDocumentNo(documentNo)
                 .orElseThrow(() -> new NoSuchElementException("Please capture the document details first!"));
+
+        boolean isAdmin = SecurityUtils.hasRole("ADMIN");
+        if (!isAdmin && !document.getUploadedBy().equals(username)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.builder().statusCode(403)
+                            .message("Only the finder who captured this document can set its location").build());
+        }
 
         LocationDetails old = document.getLocationDetails();
         if (old != null) {

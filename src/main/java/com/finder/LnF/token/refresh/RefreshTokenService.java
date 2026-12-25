@@ -1,6 +1,7 @@
 package com.finder.LnF.token.refresh;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,7 +12,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RefreshTokenService {
 
-    private static final long REFRESH_EXPIRY_SECONDS = 7L * 24 * 60 * 60; // 7 days
+    @Value("${jwt.refresh-expiration-seconds:604800}")
+    private long refreshExpirySeconds;
 
     private final RefreshTokenRepository refreshTokenRepository;
 
@@ -21,7 +23,7 @@ public class RefreshTokenService {
         RefreshToken token = RefreshToken.builder()
                 .token(UUID.randomUUID().toString())
                 .username(username)
-                .expiresAt(Instant.now().plusSeconds(REFRESH_EXPIRY_SECONDS))
+                .expiresAt(Instant.now().plusSeconds(refreshExpirySeconds))
                 .build();
         return refreshTokenRepository.save(token);
     }
