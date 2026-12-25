@@ -5,8 +5,11 @@ import com.finder.LnF.contact.Contact;
 import com.finder.LnF.location.LocationDetails;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -14,43 +17,50 @@ import java.time.LocalDate;
 @Builder
 @Entity
 @Table(name = "doc")
-@ToString
 public class Doc {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private DocType documentType;
 
-    @Column(name = "document_no", nullable = false)
+    @Column(name = "document_no", nullable = false, unique = true)
     private String documentNo;
 
+    @JsonIgnore
     @Column(name = "dob", nullable = false)
     private LocalDate dob;
 
     @Column(name = "official_document_names", nullable = false)
     private String officialDocumentNames;
 
-    @Column(name = "description", nullable = true)
+    @Column(name = "description")
     private String description;
 
     @Column(name = "uploaded_by")
     private String uploadedBy;
 
     @JsonIgnore
+    @ToString.Exclude
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "location_id", nullable = true)
+    @JoinColumn(name = "location_id")
     private LocationDetails locationDetails;
 
     @ToString.Exclude
     @OneToOne(mappedBy = "doc", cascade = CascadeType.ALL, orphanRemoval = true)
     private Contact contact;
 
-    @Column(name = "is_delivered", nullable = false)
-    private boolean isDelivered = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private DocStatus status = DocStatus.CAPTURED;
 
-    @Column(name = "is_collected", nullable = false)
-    private boolean isCollected = false;
+    @CreationTimestamp
+    @Column(name = "created_at", updatable = false)
+    private LocalDateTime createdAt;
 
+    @UpdateTimestamp
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 }

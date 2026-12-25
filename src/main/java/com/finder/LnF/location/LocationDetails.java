@@ -1,5 +1,6 @@
 package com.finder.LnF.location;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.finder.LnF.document.Doc;
 import jakarta.persistence.*;
@@ -7,7 +8,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.engine.internal.Cascade;
 
 import java.util.List;
 
@@ -32,16 +32,16 @@ public class LocationDetails {
     @Column(name = "location", nullable = false)
     private String location;
 
-    @Column(name = "village", nullable = true)
+    @Column(name = "village")
     private String village;
 
     @Column(name = "nearest_huduma_centre", nullable = false)
     private String nearestHudumaCentre;
 
-    @Column(name = "nearest_gok_facility", nullable = true)
+    @Column(name = "nearest_gok_facility")
     private String nearestGokFacility;
 
-    @OneToMany(mappedBy = "locationDetails", fetch = FetchType.LAZY,
-            cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    @OneToMany(mappedBy = "locationDetails", fetch = FetchType.LAZY)
     private List<Doc> docs;
 }

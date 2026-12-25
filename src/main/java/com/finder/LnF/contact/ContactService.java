@@ -1,17 +1,15 @@
 package com.finder.LnF.contact;
 
 import com.finder.LnF.document.DocRepository;
-import com.finder.LnF.utils.ResponseEntity;
+import com.finder.LnF.utils.ApiResponse;
+import com.finder.LnF.utils.SecurityUtils;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.nio.file.AccessDeniedException;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -20,61 +18,32 @@ public class ContactService {
     private final DocRepository docRepository;
 
     @Transactional
-    public ResponseEntity<?> setContact(String documentNo, ContactDTO contactDTO) {
+    public ResponseEntity<ApiResponse<?>> setContact(String documentNo, ContactDTO contactDTO) {
+        String username = SecurityUtils.getPrincipal();
 
-        String username;
-        try {
-            username = getPrincipal();
-        } catch (AccessDeniedException e) {
-            throw new RuntimeException(e);
-        }
+        var document = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found"));
 
-        ResponseEntity<?> response = new ResponseEntity<>();
-        var document = docRepository.findByDocumentNo(documentNo).orElseThrow(
-                ()-> new NoSuchElementException("Document not found"));
         var contact = document.getContact();
-
-        try {
-            if (contact == null) {
-                contact = Contact.builder()
-                        .fullName(contactDTO.getFullName())
-                        .phoneNumber(contactDTO.getPhoneNumber())
-                        .email(contactDTO.getEmail())
-                        .contactFlag(contactDTO.getContactFlag())
-                        .username(username)
-                        .build();
-
-                contact.setDoc(document);
-                document.setContact(contact);
-
-                docRepository.save(document);
-                response.setMessage("Contact added successfully");
-            }
-            else {
-                contact.setFullName(contactDTO.getFullName());
-                contact.setPhoneNumber(contactDTO.getPhoneNumber());
-                contact.setEmail(contactDTO.getEmail());
-                contact.setContactFlag(contactDTO.getContactFlag());
-
-                contact.setDoc(document);
-                document.setContact(contact);
-
-                docRepository.save(document);
-                response.setMessage("Contact updated successfully");
-            }
-            response.setStatusCode(200);
-        } catch (Exception e) {
-            log.error("Error updating contact for document: {}", documentNo, e);
-            throw new RuntimeException("Contact Update Failed", e);
+        if (contact == null) {
+            contact = Contact.builder()
+                    .fullName(contactDTO.getFullName())
+                    .phoneNumber(contactDTO.getPhoneNumber())
+                    .email(contactDTO.getEmail())
+                    .contactFlag(contactDTO.getContactFlag())
+                    .username(username)
+                    .doc(document)
+                    .build();
+            document.setContact(contact);
+            docRepository.save(document);
+            return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Contact added successfully").build());
         }
-        return response;
-    }
 
-    private String getPrincipal() throws AccessDeniedException {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
-            throw new AccessDeniedException("Kindly login first");
-        }
-        return authentication.getName();
+        contact.setFullName(contactDTO.getFullName());
+        contact.setPhoneNumber(contactDTO.getPhoneNumber());
+        contact.setEmail(contactDTO.getEmail());
+        contact.setContactFlag(contactDTO.getContactFlag());
+        docRepository.save(document);
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Contact updated successfully").build());
     }
 }

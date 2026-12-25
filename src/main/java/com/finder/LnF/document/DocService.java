@@ -1,23 +1,22 @@
 package com.finder.LnF.document;
 
+import com.finder.LnF.contact.ContactFlag;
 import com.finder.LnF.contact.ContactRepository;
-import com.finder.LnF.location.LocationDetails;
 import com.finder.LnF.location.LocationRepository;
 import com.finder.LnF.mailService.EmailService;
-import com.finder.LnF.utils.ResponseEntity;
+import com.finder.LnF.utils.ApiResponse;
+import com.finder.LnF.utils.SecurityUtils;
 import jakarta.mail.MessagingException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
-import java.nio.file.AccessDeniedException;
-import java.time.LocalDate;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.Optional;
 
 @Slf4j
@@ -28,190 +27,206 @@ public class DocService {
     private final LocationRepository locationRepository;
     private final EmailService emailService;
     private final ContactRepository contactRepository;
+    private final PinAttemptService pinAttemptService;
 
-    public ResponseEntity<Doc> captureDoc(DocDTO docRequest, DocType docType) {
+    public ResponseEntity<ApiResponse<Doc>> captureDoc(DocDTO docRequest, DocType docType) {
+        String username = SecurityUtils.getPrincipal();
 
-        String username;
-        try {
-            username = getPrincipal();
-        } catch (AccessDeniedException e) {
-            throw new RuntimeException(e);
+        if (docRepository.findByDocumentNo(docRequest.getDocumentNo()).isPresent()) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.<Doc>builder().statusCode(400).message("Document already exists!").build());
         }
 
-        ResponseEntity<Doc> response = new ResponseEntity<>();
-        try {
-            if (docRepository.findByDocumentNo(docRequest.getDocumentNo()).isEmpty()) {
-                Doc doc =  Doc.builder()
-                        .documentType(docType)
-                        .documentNo(docRequest.getDocumentNo())
-                        .dob(docRequest.getDob())
-                        .officialDocumentNames(docRequest.getOfficialDocumentNames())
-                        .description(docRequest.getDescription())
-                        .uploadedBy(username)
-                        .build();
+        Doc doc = Doc.builder()
+                .documentType(docType)
+                .documentNo(docRequest.getDocumentNo())
+                .dob(docRequest.getDob())
+                .officialDocumentNames(docRequest.getOfficialDocumentNames())
+                .description(docRequest.getDescription())
+                .uploadedBy(username)
+                .build();
 
-                response.setEntity(docRepository.save(doc));
-                response.setStatusCode(201);
-                response.setMessage("Successfully captured document " + doc.getDocumentNo());
+        docRepository.save(doc);
+        log.info("Document captured: {}", doc.getDocumentNo());
 
-                // Notify seeker if they registered for this document
-                contactRepository.findSeekerByDocumentNo(docRequest.getDocumentNo()).ifPresent(seeker -> {
+        contactRepository.findSeekerByDocumentNo(docRequest.getDocumentNo()).ifPresent(seeker -> {
+            try {
+                emailService.sendFoundEmail(seeker.getEmail(), seeker.getFullName());
+                log.info("Notified waiting seeker: {}", seeker.getEmail());
+            } catch (MessagingException e) {
+                log.warn("Failed to notify seeker", e);
+            }
+        });
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.<Doc>builder()
+                        .statusCode(201)
+                        .message("Successfully captured document " + doc.getDocumentNo())
+                        .entity(doc)
+                        .build());
+    }
+
+    public ResponseEntity<ApiResponse<Doc>> findDocument(DocType docType, String documentNo) {
+        Optional<Doc> doc = docRepository.findByDocumentTypeAndDocumentNo(docType, documentNo);
+        if (doc.isPresent()) {
+            String label = docType.toString().replace("_", " ");
+            return ResponseEntity.ok(ApiResponse.<Doc>builder()
+                    .statusCode(200)
+                    .message(label + " Number: " + documentNo + " found")
+                    .entity(doc.get())
+                    .build());
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.<Doc>builder()
+                        .statusCode(404)
+                        .message("Document Number: " + documentNo + " not found")
+                        .build());
+    }
+
+    public ResponseEntity<ApiResponse<Doc>> deleteDocument(String documentNo) {
+        Optional<Doc> doc = docRepository.findByDocumentNo(documentNo);
+        if (doc.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.<Doc>builder().statusCode(404).message("Document not found").build());
+        }
+        var location = doc.get().getLocationDetails();
+        if (location != null) {
+            locationRepository.delete(location);
+        }
+        docRepository.delete(doc.get());
+        return ResponseEntity.ok(ApiResponse.<Doc>builder().statusCode(200).message("Document deleted").build());
+    }
+
+    public ResponseEntity<ApiResponse<Doc>> updateDocument(DocDTO docDTO, String documentNo) {
+        Optional<Doc> existing = docRepository.findByDocumentNo(documentNo);
+        if (existing.isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.<Doc>builder().statusCode(400).message("Document does not exist").build());
+        }
+        var doc = existing.get();
+        // documentNo is intentionally NOT updated — it is the business key
+        doc.setDob(docDTO.getDob());
+        doc.setOfficialDocumentNames(docDTO.getOfficialDocumentNames());
+        doc.setDescription(docDTO.getDescription());
+        docRepository.save(doc);
+        return ResponseEntity.ok(ApiResponse.<Doc>builder()
+                .statusCode(200).message("Document details updated successfully").entity(doc).build());
+    }
+
+    @Transactional
+    public ResponseEntity<ApiResponse<?>> requestDocument(PinVerificationRequest request) {
+        String userId = SecurityUtils.getPrincipal();
+        String docNo = request.getDocumentNo();
+
+        if (pinAttemptService.isLocked(docNo)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(ApiResponse.builder().statusCode(429)
+                            .message("Too many failed attempts. This document is temporarily locked.").build());
+        }
+
+        var doc = docRepository.findByDocumentNoAndDob(docNo, request.getDob()).orElse(null);
+        if (doc == null) {
+            pinAttemptService.recordFailure(docNo);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.builder().statusCode(404).message("Incorrect PIN or document not found.").build());
+        }
+        pinAttemptService.resetAttempts(docNo);
+
+        log.info("PIN verified for document: {}", request.getDocumentNo());
+
+        // Notify the finder
+        contactRepository.findByUsernameAndContactFlag(doc.getUploadedBy(), ContactFlag.FINDER)
+                .ifPresent(finderContact -> {
                     try {
-                        emailService.sendFoundEmail(seeker.getEmail());
-                        log.info("Notified seeker: {}", seeker.getEmail());
+                        emailService.sendFinderAlert(finderContact.getEmail(), finderContact.getFullName());
+                        log.info("Notified finder: {}", doc.getUploadedBy());
                     } catch (MessagingException e) {
-                        log.warn("Failed to notify seeker", e);
+                        log.warn("Error notifying finder", e);
                     }
                 });
-            } else{
-                log.warn("Document already exists");
-                response.setMessage("Document already exists!");
-                response.setStatusCode(400);
-                response.setEntity(null);
-            }
-        } catch (Exception e) {
-            log.error("Error capturing Doc", e);
-            response.setStatusCode(500);
+
+        // Notify the seeker
+        var seekerContact = contactRepository.findByUsernameAndContactFlag(userId, ContactFlag.SEEKER).orElse(null);
+        if (seekerContact == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.builder().statusCode(401).message("Please set your contact details first.").build());
         }
-        return response;
-    }
-
-
-
-
-    public ResponseEntity<Doc> findDocument(DocType docType, String documentNo) {
-        ResponseEntity<Doc> response = new ResponseEntity<>();
-        Optional<Doc> doc = docRepository.findByDocumentTypeAndDocumentNo(docType, documentNo);
-        try {
-            if (doc.isPresent()) {
-                String document = docType.toString().replace("_", " ");
-                response.setMessage(document + " Number: " + doc.get().getDocumentNo() + " found");
-                response.setStatusCode(200);
-                response.setEntity(doc.get());
-            }
-            else {
-                response.setMessage("Document Number: " + documentNo + " not found");
-                response.setStatusCode(404);
-                response.setEntity(null);
-            }
-        } catch (Exception e) {
-            response.setMessage(e.getMessage());
-        }
-        return response;
-    }
-
-    public ResponseEntity<Doc> deleteDocument(String documentNo) {
-        ResponseEntity<Doc> response = new ResponseEntity<>();
-        Optional<Doc> doc = docRepository.findByDocumentNo(documentNo);
-        try {
-            if (doc.isPresent()) {
-                LocationDetails location = doc.get().getLocationDetails();
-
-                if (location != null) {
-                    locationRepository.delete(location);
-                }
-                docRepository.delete(doc.get());
-                response.setMessage("Document deleted");
-                response.setStatusCode(200);
-            } else {
-                response.setMessage("Document not found");
-                response.setStatusCode(404);
-            }
-        } catch (Exception e) {
-            response.setMessage(e.getMessage());
-        }
-        return response;
-    }
-
-    public ResponseEntity<Doc> updateDocument(DocDTO docDTO, String documentNo) {
-        ResponseEntity<Doc> response = new ResponseEntity<>();
-        Optional<Doc> doc = docRepository.findByDocumentNo(documentNo);
 
         try {
-            if (doc.isPresent()) {
-                var updatedDoc = doc.get();
-                updatedDoc.setDocumentNo(docDTO.getDocumentNo());
-                updatedDoc.setDob(docDTO.getDob());
-                updatedDoc.setOfficialDocumentNames(docDTO.getOfficialDocumentNames());
-                updatedDoc.setDescription(docDTO.getDescription());
-
-                docRepository.save(updatedDoc);
-                response.setMessage("Document details updated successfully");
-                response.setStatusCode(200);
-            } else {
-                response.setMessage("Document does not exist");
-                response.setStatusCode(400);
-            }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            emailService.sendFoundEmail(seekerContact.getEmail(), seekerContact.getFullName());
+        } catch (MessagingException e) {
+            log.warn("Failed to send confirmation email to seeker", e);
         }
-        return response;
+
+        return ResponseEntity.ok(ApiResponse.builder()
+                .statusCode(200).message("Document found. Confirmation email sent.").build());
     }
 
     @Transactional
-    public ResponseEntity<?> requestDocument(String documentNo, LocalDate dob) throws MessagingException {
+    public ResponseEntity<ApiResponse<?>> confirmPickup(String documentNo) {
+        String username = SecurityUtils.getPrincipal();
+        var doc = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found"));
 
-        String userId;
-        try {
-            userId = getPrincipal();
-        } catch (AccessDeniedException e) {
-            throw new RuntimeException(e);
+        var seekerContact = contactRepository.findSeekerByDocumentNo(documentNo).orElse(null);
+        if (seekerContact != null && !seekerContact.getUsername().equals(username)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.builder().statusCode(403)
+                            .message("Not authorised to confirm pickup for this document").build());
         }
 
-        var contactDetails = contactRepository.findByUsername(userId).orElse(null);
-        String email = Objects.requireNonNull(contactDetails).getEmail();
+        doc.setStatus(DocStatus.COLLECTED);
+        docRepository.save(doc);
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Document pickup confirmed").build());
+    }
 
-        var doc = docRepository.findByDocumentNoAndDob(documentNo, dob).orElse(null);
-        if (doc != null) {
-            log.info("Document found for documentNo: {}", documentNo);
-            try {
-                String uploadedBy = doc.getUploadedBy();
-                var uploader = contactRepository.findByUsername(uploadedBy).orElse(null);
-                if (uploader != null) {
-                    emailService.sendEmailAlert(uploader.getUsername());
-                    log.info("Notified finder: {}", uploadedBy);
-                }
-            } catch (MessagingException e) {
-                log.warn("Error notifying finder", e);
-            }
-            return emailService.sendFoundEmail(email);
+    @Transactional
+    public ResponseEntity<ApiResponse<?>> confirmDelivery(String documentNo) {
+        String username = SecurityUtils.getPrincipal();
+        var doc = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found"));
+
+        if (!doc.getUploadedBy().equals(username)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(ApiResponse.builder().statusCode(403)
+                            .message("Only the finder who captured this document can confirm delivery").build());
+        }
+
+        doc.setStatus(DocStatus.DELIVERED);
+        docRepository.save(doc);
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Document delivery confirmed").build());
+    }
+
+    public ResponseEntity<ApiResponse<Page<Doc>>> listDocuments(
+            DocType docType, DocStatus status, Pageable pageable) {
+        Page<Doc> page;
+        if (docType != null && status != null) {
+            page = docRepository.findByDocumentTypeAndStatus(docType, status, pageable);
+        } else if (docType != null) {
+            page = docRepository.findByDocumentType(docType, pageable);
+        } else if (status != null) {
+            page = docRepository.findByStatus(status, pageable);
         } else {
-            return ResponseEntity.builder()
-                    .statusCode(HttpStatus.NOT_FOUND.value())
-                    .message("Incorrect PIN or document not found.")
-                    .build();
+            page = docRepository.findAll(pageable);
         }
+        return ResponseEntity.ok(ApiResponse.<Page<Doc>>builder()
+                .statusCode(200).message("Documents retrieved").entity(page).build());
     }
 
-    @Transactional
-    public ResponseEntity<?> confirmPickup(String documentNo) {
-        ResponseEntity<?> response = new ResponseEntity<>();
-        var doc = docRepository.findByDocumentNo(documentNo)
-                .orElseThrow(() -> new NoSuchElementException("Document not found"));
-        doc.setCollected(true);
-        docRepository.save(doc);
-        response.setMessage("Document pickup confirmed");
-        response.setStatusCode(200);
-        return response;
-    }
-
-    @Transactional
-    public ResponseEntity<?> confirmDelivery(String documentNo) {
-        ResponseEntity<?> response = new ResponseEntity<>();
-        var doc = docRepository.findByDocumentNo(documentNo)
-                .orElseThrow(() -> new NoSuchElementException("Document not found"));
-        doc.setDelivered(true);
-        docRepository.save(doc);
-        response.setMessage("Document delivery confirmed");
-        response.setStatusCode(200);
-        return response;
-    }
-
-    private String getPrincipal() throws AccessDeniedException {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
-            throw new AccessDeniedException("Kindly login first");
+    public ResponseEntity<ApiResponse<?>> getDocumentStatus(String documentNo) {
+        var found = docRepository.findByDocumentNo(documentNo);
+        if (found.isPresent()) {
+            Doc doc = found.get();
+            return ResponseEntity.ok(ApiResponse.<DocStatusResponse>builder()
+                    .statusCode(200)
+                    .message("Document exists")
+                    .entity(new DocStatusResponse(doc.getDocumentNo(), doc.getDocumentType(), doc.getStatus()))
+                    .build());
         }
-        return authentication.getName();
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.<DocStatusResponse>builder().statusCode(404).message("Document not found").build());
     }
+
+    public record DocStatusResponse(String documentNo, DocType documentType, DocStatus status) {}
 }
+

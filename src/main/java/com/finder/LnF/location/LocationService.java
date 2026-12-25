@@ -2,11 +2,13 @@ package com.finder.LnF.location;
 
 import com.finder.LnF.document.DocRepository;
 import com.finder.LnF.document.DocType;
-import com.finder.LnF.utils.ResponseEntity;
+import com.finder.LnF.utils.ApiResponse;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.NoSuchElementException;
@@ -20,20 +22,19 @@ public class LocationService {
     private final EntityManager entityManager;
 
     @Transactional
-    public ResponseEntity<?> setDocumentLocation(String documentNo, LocationDTO locationReq){
-        ResponseEntity<?> response = new ResponseEntity<>();
-        var document = docRepository.findByDocumentNo(documentNo).orElseThrow(
-                ()-> new NoSuchElementException("Please Capture the Document Details first!"));
+    public ResponseEntity<ApiResponse<?>> setDocumentLocation(String documentNo, LocationDTO locationReq) {
+        var document = docRepository.findByDocumentNo(documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Please capture the document details first!"));
 
-        LocationDetails oldLocationDetails = document.getLocationDetails();
-        if (oldLocationDetails != null){
+        LocationDetails old = document.getLocationDetails();
+        if (old != null) {
             document.setLocationDetails(null);
             docRepository.save(document);
-            entityManager.detach(document);
-            locationRepository.delete(oldLocationDetails);
+            entityManager.flush();
+            locationRepository.delete(old);
         }
 
-        LocationDetails details =  LocationDetails.builder()
+        LocationDetails details = LocationDetails.builder()
                 .county(locationReq.getCounty())
                 .subCounty(locationReq.getSubCounty())
                 .location(locationReq.getLocation())
@@ -41,34 +42,26 @@ public class LocationService {
                 .nearestHudumaCentre(locationReq.getNearestHudumaCentre())
                 .nearestGokFacility(locationReq.getNearestGokFacility())
                 .build();
-        try {
-            locationRepository.save(details);
-            document.setLocationDetails(details);
-            docRepository.save(document);
-            response.setMessage("Successfully updated");
-            response.setStatusCode(200);
-        } catch (Exception e) {
-            throw new RuntimeException("Location could not be saved", e);
-        }
 
-        return response;
+        locationRepository.save(details);
+        document.setLocationDetails(details);
+        docRepository.save(document);
+
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Location saved successfully").build());
     }
 
-    public ResponseEntity<?> findDocumentLocation(DocType docType, String documentNo){
-        ResponseEntity<LocationDetails> response = new ResponseEntity<>();
-        var document = docRepository.findByDocumentTypeAndDocumentNo(docType, documentNo).orElseThrow(
-                ()-> new NoSuchElementException("Document not found!"));
-        if (document.getLocationDetails() != null){
-            LocationDetails locationDetails = document.getLocationDetails();
-            response.setEntity(locationDetails);
-            response.setStatusCode(200);
-            response.setMessage("Location Retrieved Successfully");
+    public ResponseEntity<ApiResponse<LocationDetails>> findDocumentLocation(DocType docType, String documentNo) {
+        var document = docRepository.findByDocumentTypeAndDocumentNo(docType, documentNo)
+                .orElseThrow(() -> new NoSuchElementException("Document not found!"));
+
+        if (document.getLocationDetails() != null) {
+            return ResponseEntity.ok(ApiResponse.<LocationDetails>builder()
+                    .statusCode(200)
+                    .message("Location retrieved successfully")
+                    .entity(document.getLocationDetails())
+                    .build());
         }
-        else {
-            response.setStatusCode(404);
-            response.setMessage("Location Details Not Found");
-            response.setEntity(null);
-        }
-        return response;
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.<LocationDetails>builder().statusCode(404).message("Location details not found").build());
     }
 }

@@ -1,12 +1,11 @@
 package com.finder.LnF.user;
 
 import com.finder.LnF.auth.AuthRequest;
-import com.finder.LnF.utils.ResponseEntity;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
+import com.finder.LnF.utils.ApiResponse;
+import com.finder.LnF.utils.SecurityUtils;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,116 +14,67 @@ import org.springframework.stereotype.Service;
 import java.util.NoSuchElementException;
 
 @Service
+@RequiredArgsConstructor
 public class UserService implements UserDetailsService {
-    @Autowired
-    private UserRepository userRepository;
-
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(@Lazy PasswordEncoder passwordEncoder) {
-        this.passwordEncoder = passwordEncoder;
+    public ResponseEntity<ApiResponse<?>> registerUser(AuthRequest authRequest) {
+        return register(authRequest, "USER", "Registered successfully", "Username already exists, choose another one");
     }
 
+    public ResponseEntity<ApiResponse<?>> registerSeeker(AuthRequest authRequest) {
+        return register(authRequest, "SEEKER", "Seeker registered. You will be notified when your document is found.", "Document number already registered");
+    }
 
-    public ResponseEntity<?> registerUser(AuthRequest authRequest) {
+    public ResponseEntity<ApiResponse<?>> registerAdmin(AuthRequest authRequest) {
+        return register(authRequest, "ADMIN", "Admin created successfully!", "Username already taken, choose a different one");
+    }
 
-        String username = authRequest.getUsername();
-        if (userRepository.findByUsername(username).isEmpty()) {
-
-            User user = new User();
-            user.setUsername(authRequest.getUsername());
-            user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-            user.setUserType("USER");
-            userRepository.save(user);
-
-            return ResponseEntity.builder()
-                    .message("Registered Successfully")
-                    .statusCode(HttpStatus.CREATED.value())
-                    .entity(user).build();
-        } else {
-            return ResponseEntity.builder()
-                    .message("Username already exists, choose another one")
-                    .statusCode(HttpStatus.BAD_REQUEST.value())
-                    .entity(null).build();
+    private ResponseEntity<ApiResponse<?>> register(AuthRequest req, String type, String successMsg, String conflictMsg) {
+        if (userRepository.findByUsername(req.getUsername()).isPresent()) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.builder().statusCode(400).message(conflictMsg).build());
         }
+        User user = User.builder()
+                .username(req.getUsername())
+                .password(passwordEncoder.encode(req.getPassword()))
+                .userType(type)
+                .build();
+        userRepository.save(user);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.builder().statusCode(201).message(successMsg).entity(user).build());
     }
 
+    @Override
     public User loadUserByUsername(String username) {
         return userRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
     }
 
-    public ResponseEntity<?> deleteUser(String username) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String principal = (String) authentication.getPrincipal();
-        User user = userRepository.findByUsername(username).orElseThrow(
-                ()-> new NoSuchElementException("User not found"));
-        if (user.getUserType().equals("USER") && user.getUsername().equals(principal)) {
+    public ResponseEntity<ApiResponse<?>> deleteUser(String username) {
+        String principal = SecurityUtils.getPrincipal();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
 
+        if ("USER".equals(user.getUserType()) && user.getUsername().equals(principal)) {
             userRepository.delete(user);
-            return new ResponseEntity<>(HttpStatus.OK);
+            return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("Account deleted").build());
         }
-        return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.builder().statusCode(400).message("Cannot delete this account").build());
     }
 
-    public ResponseEntity<?> registerSeeker(AuthRequest authRequest) {
-        String username = authRequest.getUsername();
-        if (userRepository.findByUsername(username).isEmpty()) {
-            User user = new User();
-            user.setUsername(username);
-            user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-            user.setUserType("SEEKER");
-            userRepository.save(user);
-            return ResponseEntity.builder()
-                    .message("Seeker registered. You will be notified when your document is found.")
-                    .statusCode(HttpStatus.CREATED.value())
-                    .entity(user).build();
-        } else {
-            return ResponseEntity.builder()
-                    .message("Document number already registered")
-                    .statusCode(HttpStatus.BAD_REQUEST.value())
-                    .entity(null).build();
+    public ResponseEntity<ApiResponse<?>> adminDeleteUser(String username) {
+        String principal = SecurityUtils.getPrincipal();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new NoSuchElementException("User not found"));
+
+        if ("ADMIN".equals(user.getUserType()) || user.getUsername().equals(principal)) {
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.builder().statusCode(400).message("User cannot be deleted").build());
         }
-    }
-
-    public ResponseEntity<?> registerAdmin(AuthRequest authRequest) {
-
-        String username = authRequest.getUsername();
-        if (userRepository.findByUsername(username).isEmpty()) {
-
-            User user = new User();
-            user.setUsername(authRequest.getUsername());
-            user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-            user.setUserType("ADMIN");
-            userRepository.save(user);
-
-            return ResponseEntity.builder()
-                    .message("Admin Created Successfully!")
-                    .statusCode(HttpStatus.CREATED.value())
-                    .entity(user).build();
-        } else {
-            return ResponseEntity.builder()
-                    .message("Username already taken, choose a different one")
-                    .statusCode(HttpStatus.BAD_REQUEST.value())
-                    .entity(null).build();
-        }
-    }
-
-    public ResponseEntity<?> adminDeleteUser(String username) {
-        ResponseEntity<?> response = new ResponseEntity<>();
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String principal = (String) authentication.getPrincipal();
-
-        User user = userRepository.findByUsername(username).orElseThrow(
-                ()-> new NoSuchElementException("User not found"));
-
-        if (!user.getUserType().equals("ADMIN") && !user.getUsername().equals(principal)) {
-            userRepository.delete(user);
-            response.setMessage("User has been deleted");
-        }else {
-            response.setMessage("User cannot be deleted");
-        }
-        return response;
+        userRepository.delete(user);
+        return ResponseEntity.ok(ApiResponse.builder().statusCode(200).message("User has been deleted").build());
     }
 }

@@ -1,37 +1,35 @@
 package com.finder.LnF;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.finder.LnF.document.Doc;
 import com.finder.LnF.document.DocDTO;
 import com.finder.LnF.document.DocService;
 import com.finder.LnF.document.DocType;
-import jakarta.transaction.Transactional;
+import com.finder.LnF.utils.ApiResponse;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.util.List;
+import java.time.LocalDate;
 
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-//@ActiveProfiles("test")
-@Transactional
-public class DocTests {
+@ActiveProfiles("test")
+class DocTests {
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -42,27 +40,26 @@ public class DocTests {
     private DocService docService;
 
     @Test
+    @WithMockUser(username = "testfinder")
     void testCreateDoc() throws Exception {
-        List<Doc> documents = loadJsonData("src/test/resources/lnf_doc.json");
+        DocDTO dto = DocDTO.builder()
+                .documentNo("12345678")
+                .dob(LocalDate.of(1990, 1, 1))
+                .officialDocumentNames("John Doe")
+                .description("Found near bus stop")
+                .build();
 
-        for (Doc document : documents) {
-            DocType docType = document.getDocumentType();
-            String requestBody = objectMapper.writeValueAsString(document);
+        when(docService.captureDoc(any(DocDTO.class), eq(DocType.NATIONAL_ID)))
+                .thenReturn(ResponseEntity.status(201)
+                        .body(ApiResponse.<Doc>builder()
+                                .statusCode(201)
+                                .message("Successfully captured document 12345678")
+                                .build()));
 
-            mockMvc.perform(MockMvcRequestBuilders.post("/document/capture")
-                            .param("docType", String.valueOf(docType))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(requestBody))
-                    .andExpect(status().isCreated());
-        }
-//        verify(docService, times(documents.size())).captureDoc(ArgumentMatchers.any(DocDTO.class, documents.get(0).getDocumentType()));
-
+        mockMvc.perform(MockMvcRequestBuilders.post("/document/capture")
+                        .param("docType", "NATIONAL_ID")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isCreated());
     }
-
-    private List<Doc> loadJsonData(String filePath) throws IOException {
-        String json = new String(Files.readAllBytes(Paths.get(filePath)));
-        return objectMapper.readValue(json, new TypeReference<>() {
-        });
-    }
-
 }

@@ -9,13 +9,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ResponseEntity<T> {
+public class ApiResponse<T> {
     private Integer statusCode;
     private String message;
     private T entity;
 
-    public ResponseEntity(T objectType){
+    public ApiResponse(T objectType) {
         this.entity = objectType;
     }
-
 }

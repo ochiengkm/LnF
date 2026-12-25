@@ -1,45 +1,64 @@
 package com.finder.LnF.auth;
 
 import com.finder.LnF.user.UserService;
-import com.finder.LnF.utils.ResponseEntity;
+import com.finder.LnF.utils.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/authentication")
 @RequiredArgsConstructor
-@CrossOrigin
+@Tag(name = "Authentication", description = "User registration and login")
 public class AuthController {
     private final AuthService authService;
     private final UserService userService;
 
+    @Operation(summary = "Login and receive a JWT token")
     @PostMapping("/login")
-    public ResponseEntity<?>login(@RequestBody AuthRequest authRequest) {
+    public ResponseEntity<ApiResponse<?>> login(@Valid @RequestBody AuthRequest authRequest) {
         return authService.login(authRequest);
     }
 
+    @Operation(summary = "Exchange a refresh token for a new access token")
+    @PostMapping("/refresh")
+    public ResponseEntity<ApiResponse<?>> refresh(@RequestParam String refreshToken) {
+        return authService.refresh(refreshToken);
+    }
+
+    @Operation(summary = "Register a finder account")
     @PostMapping("/user/signup")
-    public ResponseEntity<?> registerUser(@RequestBody AuthRequest authRequest) {
+    public ResponseEntity<ApiResponse<?>> registerUser(@Valid @RequestBody AuthRequest authRequest) {
         return userService.registerUser(authRequest);
     }
 
+    @Operation(summary = "Register a seeker account (document number as username, DOB as password)")
     @PostMapping("/seeker/signup")
-    public ResponseEntity<?> registerSeeker(@RequestBody AuthRequest authRequest) {
+    public ResponseEntity<ApiResponse<?>> registerSeeker(@Valid @RequestBody AuthRequest authRequest) {
         return userService.registerSeeker(authRequest);
     }
 
-    @DeleteMapping("/user/self-delete")
-    public ResponseEntity<?> deleteUser(@RequestParam String username){
-        return userService.deleteUser(username);
-    }
-
+    @Operation(summary = "Register an admin account (ADMIN only)")
     @PostMapping("/admin/register")
-    public ResponseEntity<?> registerAdmin(@RequestBody AuthRequest authRequest) {
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public ResponseEntity<ApiResponse<?>> registerAdmin(@Valid @RequestBody AuthRequest authRequest) {
         return userService.registerAdmin(authRequest);
     }
 
+    @Operation(summary = "Delete own account")
+    @DeleteMapping("/user/self-delete")
+    public ResponseEntity<ApiResponse<?>> deleteUser(@RequestParam String username) {
+        return userService.deleteUser(username);
+    }
+
+    @Operation(summary = "Admin deletes any non-admin user")
     @DeleteMapping("/admin/delete-user")
-    public ResponseEntity<?> adminDeleteUser(@RequestParam String username) {
+    @PreAuthorize("hasAuthority('ADMIN')")
+    public ResponseEntity<ApiResponse<?>> adminDeleteUser(@RequestParam String username) {
         return userService.adminDeleteUser(username);
     }
 }
