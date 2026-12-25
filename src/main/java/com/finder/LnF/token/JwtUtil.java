@@ -38,7 +38,7 @@ public class JwtUtil {
         return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
-                .parseSignedClaims(token)
+                .parseSignedClaims(token)  // JWS only — rejects JWE before any decompression occurs
                 .getPayload();
     }
 

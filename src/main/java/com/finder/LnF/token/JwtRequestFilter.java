@@ -35,6 +35,13 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         }
 
         String jwt = authHeader.substring(7);
+
+        // Guard against oversized tokens — a valid HS256 JWT is never > 2KB.
+        // A crafted compressed JWE exploit payload would be far larger.
+        if (jwt.length() > 2048) {
+            chain.doFilter(request, response);
+            return;
+        }
         String username = jwtUtil.extractUsername(jwt);
 
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
