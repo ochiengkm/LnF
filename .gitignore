@@ -39,3 +39,4 @@ src/test/resources/application-test.properties
 *.env
 Project.md
 Improvements.md
+UI.md
