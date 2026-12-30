@@ -27,9 +27,9 @@ const stats = [
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#f4f4f5] dark:bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
       {/* Minimal public nav */}
-      <header className="sticky top-0 z-40 border-b border-[#e4e4e7] dark:border-[#27272a] bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2 font-bold text-lg">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a34a] text-white text-sm font-bold">L</span>
@@ -52,7 +52,7 @@ export default function LandingPage() {
             Lost your document?<br />
             <span className="text-[#16a34a]">Someone found it.</span>
           </h1>
-          <p className="text-lg text-[#71717a] max-w-2xl mx-auto mb-10">
+          <p className="text-lg text-[var(--muted-fg)] max-w-2xl mx-auto mb-10">
             LnF connects Kenyans who find lost documents with their rightful owners — securely and quickly.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -67,12 +67,12 @@ export default function LandingPage() {
       </section>
 
       {/* Stats */}
-      <section className="border-y border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#18181b]">
+      <section className="border-y border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 grid grid-cols-3 gap-8 text-center">
           {stats.map((s) => (
             <div key={s.label}>
               <p className="text-3xl font-bold text-[#16a34a]">{s.value}</p>
-              <p className="text-sm text-[#71717a] mt-1">{s.label}</p>
+              <p className="text-sm text-[var(--muted-fg)] mt-1">{s.label}</p>
             </div>
           ))}
         </div>
@@ -84,26 +84,26 @@ export default function LandingPage() {
         <div className="grid sm:grid-cols-3 gap-8">
           {steps.map((step, i) => (
             <motion.div key={step.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} viewport={{ once: true }}
-              className="flex flex-col items-center text-center p-6 rounded-xl bg-white dark:bg-[#18181b] border border-[#e4e4e7] dark:border-[#27272a]">
+              className="flex flex-col items-center text-center p-6 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#16a34a]/10 mb-4">
                 <step.icon className="h-7 w-7 text-[#16a34a]" />
               </div>
               <h3 className="font-semibold text-lg mb-2">{step.title}</h3>
-              <p className="text-[#71717a] text-sm">{step.desc}</p>
+              <p className="text-[var(--muted-fg)] text-sm">{step.desc}</p>
             </motion.div>
           ))}
         </div>
       </section>
 
       {/* Document types */}
-      <section className="bg-white dark:bg-[#18181b] border-y border-[#e4e4e7] dark:border-[#27272a]">
+      <section className="bg-[var(--surface)] border-y border-[var(--border)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-24">
           <h2 className="text-3xl font-bold text-center mb-12">Supported Documents</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             {docTypes.map(({ icon: Icon, label }) => (
-              <div key={label} className="flex flex-col items-center gap-3 p-4 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] hover:border-[#16a34a] transition-colors">
+              <div key={label} className="flex flex-col items-center gap-3 p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:border-[#16a34a] transition-colors">
                 <Icon className="h-8 w-8 text-[#16a34a]" />
-                <span className="text-xs font-medium text-center">{label}</span>
+                <span className="text-xs font-medium text-center text-[var(--foreground)]">{label}</span>
               </div>
             ))}
           </div>
@@ -111,12 +111,12 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[#71717a]">
+      <footer className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-[var(--muted-fg)]">
         <p>© 2025 LnF. Built for Kenya.</p>
         <div className="flex gap-6">
-          <Link href="/about" className="hover:text-foreground transition-colors">About</Link>
-          <Link href="/login" className="hover:text-foreground transition-colors">Login</Link>
-          <Link href="/signup" className="hover:text-foreground transition-colors">Sign Up</Link>
+          <Link href="/about" className="hover:text-[var(--foreground)] transition-colors">About</Link>
+          <Link href="/login" className="hover:text-[var(--foreground)] transition-colors">Login</Link>
+          <Link href="/signup" className="hover:text-[var(--foreground)] transition-colors">Sign Up</Link>
         </div>
       </footer>
     </div>

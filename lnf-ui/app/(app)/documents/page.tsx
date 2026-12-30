@@ -40,7 +40,7 @@ export default function DocumentsPage() {
     <div className="flex flex-col gap-6 max-w-2xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold">Search Documents</h1>
-        <p className="text-[#71717a] text-sm mt-1">Find a lost document by type and number</p>
+        <p className="text-[var(--muted-fg)] text-sm mt-1">Find a lost document by type and number</p>
       </div>
 
       <div className="flex gap-3">
@@ -53,14 +53,8 @@ export default function DocumentsPage() {
           </SelectContent>
         </Select>
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717a]" />
-          <Input
-            className="pl-9"
-            placeholder="Enter document number..."
-            value={docNo}
-            onChange={(e) => setDocNo(e.target.value)}
-            aria-label="Document number"
-          />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
+          <Input className="pl-9" placeholder="Enter document number..." value={docNo} onChange={(e) => setDocNo(e.target.value)} aria-label="Document number" />
         </div>
       </div>
 
@@ -70,22 +64,20 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {data && !isLoading && (
-        <DocumentCard doc={data} />
-      )}
+      {data && !isLoading && <DocumentCard doc={data} />}
 
       {isError && debouncedNo.length >= 3 && (
-        <div className="flex flex-col items-center py-16 text-center text-[#71717a]">
+        <div className="flex flex-col items-center py-16 text-center text-[var(--muted-fg)]">
           <FileSearch className="h-12 w-12 mb-3 opacity-30" />
-          <p className="font-medium">No document found</p>
+          <p className="font-medium text-[var(--foreground)]">No document found</p>
           <p className="text-sm mt-1">No results for &quot;{debouncedNo}&quot; in {docType.replace(/_/g, " ")}</p>
         </div>
       )}
 
       {!debouncedNo && (
-        <div className="flex flex-col items-center py-16 text-center text-[#71717a]">
+        <div className="flex flex-col items-center py-16 text-center text-[var(--muted-fg)]">
           <Search className="h-12 w-12 mb-3 opacity-30" />
-          <p className="font-medium">Start searching</p>
+          <p className="font-medium text-[var(--foreground)]">Start searching</p>
           <p className="text-sm mt-1">Enter at least 3 characters of the document number</p>
           <Button variant="outline" className="mt-4" asChild>
             <Link href="/documents/capture">Found a document? Capture it</Link>

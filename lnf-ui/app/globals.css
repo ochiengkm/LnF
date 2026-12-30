@@ -5,36 +5,49 @@
   --color-primary-dark: #15803d;
   --color-danger: #dc2626;
   --color-danger-dark: #b91c1c;
-  --color-neutral-dark: #0a0a0a;
-  --color-neutral-light: #ffffff;
-  --color-surface: #f4f4f5;
-  --color-border: #e4e4e7;
   --color-muted: #71717a;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-input-bg: var(--input-bg);
+  --color-muted-fg: var(--muted-fg);
+
   --font-sans: var(--font-inter);
-  --font-heading: var(--font-sora);
 }
 
 :root {
-  --background: #ffffff;
+  --background: #f4f4f5;
   --foreground: #0a0a0a;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e4e4e7;
+  --input-bg: #ffffff;
+  --muted-fg: #71717a;
 }
 
 .dark {
   --background: #0a0a0a;
   --foreground: #fafafa;
-  --color-surface: #18181b;
-  --color-border: #27272a;
+  --surface: #18181b;
+  --surface-raised: #27272a;
+  --border: #3f3f46;
+  --input-bg: #27272a;
+  --muted-fg: #a1a1aa;
 }
 
-* {
-  border-color: var(--color-border);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
 }
 
 @media (prefers-reduced-motion: reduce) {

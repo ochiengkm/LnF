@@ -23,7 +23,7 @@ export function Navbar() {
 
 function NavbarSkeleton() {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#e4e4e7] dark:border-[#27272a] bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6" />
     </header>
   );
@@ -47,7 +47,7 @@ function NavbarInner() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#e4e4e7] dark:border-[#27272a] bg-white/80 dark:bg-[#0a0a0a]/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 font-bold text-lg">
@@ -65,7 +65,7 @@ function NavbarInner() {
                 "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 pathname.startsWith(href)
                   ? "bg-[#16a34a]/10 text-[#16a34a]"
-                  : "text-[#71717a] hover:text-foreground hover:bg-[#f4f4f5] dark:hover:bg-[#18181b]"
+                  : "text-[var(--muted-fg)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)]"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -79,7 +79,7 @@ function NavbarInner() {
                 "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 pathname.startsWith("/admin")
                   ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
-                  : "text-[#71717a] hover:text-foreground hover:bg-[#f4f4f5] dark:hover:bg-[#18181b]"
+                  : "text-[var(--muted-fg)] hover:text-[var(--foreground)] hover:bg-[var(--surface-raised)]"
               )}
             >
               <Shield className="h-4 w-4" />
@@ -102,14 +102,14 @@ function NavbarInner() {
                 </span>
                 <span className="hidden sm:block">{user.username}</span>
               </button>
-              <div className="absolute right-0 top-full mt-1 w-48 rounded-xl border border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#18181b] shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
-                <Link href="/profile" className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[#f4f4f5] dark:hover:bg-[#27272a] rounded-t-xl">
+              <div className="absolute right-0 top-full mt-1 w-48 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+                <Link href="/profile" className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--surface-raised)] rounded-t-xl">
                   <User className="h-4 w-4" /> Profile
                 </Link>
-                <Link href="/settings" className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[#f4f4f5] dark:hover:bg-[#27272a]">
+                <Link href="/settings" className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-[var(--surface-raised)]">
                   <Settings className="h-4 w-4" /> Settings
                 </Link>
-                <button onClick={handleLogout} className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-[#dc2626] hover:bg-[#f4f4f5] dark:hover:bg-[#27272a] rounded-b-xl">
+                <button onClick={handleLogout} className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-[#dc2626] hover:bg-[var(--surface-raised)] rounded-b-xl">
                   <LogOut className="h-4 w-4" /> Logout
                 </button>
               </div>
@@ -125,7 +125,7 @@ function NavbarInner() {
 
       {/* Mobile menu */}
       {menuOpen && (
-        <div className="md:hidden border-t border-[#e4e4e7] dark:border-[#27272a] bg-white dark:bg-[#0a0a0a] px-4 py-3 flex flex-col gap-1">
+        <div className="md:hidden border-t border-[var(--border)] bg-[var(--surface)] px-4 py-3 flex flex-col gap-1">
           {navLinks.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setMenuOpen(false)}
               className={cn("flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium",

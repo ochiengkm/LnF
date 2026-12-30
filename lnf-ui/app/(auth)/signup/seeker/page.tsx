@@ -46,18 +46,18 @@ export default function SeekerSignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] dark:bg-[#0a0a0a] px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Link href="/" className="flex justify-center mb-4">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#16a34a] text-white font-bold text-lg">L</span>
           </Link>
           <CardTitle className="text-2xl">Find Your Document</CardTitle>
-          <p className="text-sm text-[#71717a]">Register as a seeker to claim your lost document</p>
+          <p className="text-sm text-[var(--muted-fg)]">Register as a seeker to claim your lost document</p>
         </CardHeader>
         <CardContent>
-          <div className="rounded-lg bg-[#16a34a]/5 border border-[#16a34a]/20 p-4 mb-6 text-sm text-[#71717a]">
-            <p className="font-medium text-foreground mb-1">How the PIN system works</p>
+          <div className="rounded-lg bg-[#16a34a]/5 border border-[#16a34a]/20 p-4 mb-6 text-sm text-[var(--muted-fg)]">
+            <p className="font-medium text-[var(--foreground)] mb-1">How the PIN system works</p>
             <p>Your <strong>document number</strong> is your username and your <strong>date of birth</strong> is your password. This ensures only the rightful owner can claim a document.</p>
           </div>
 
@@ -92,7 +92,7 @@ export default function SeekerSignupPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-[#71717a] mt-6">
+          <p className="text-center text-sm text-[var(--muted-fg)] mt-6">
             Want to report a found document?{" "}
             <Link href="/signup" className="text-[#16a34a] font-medium hover:underline">Sign up as Finder</Link>
           </p>

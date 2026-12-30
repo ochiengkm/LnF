@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CreditCard, MapPin, Phone } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "./status-badge";
 import type { Document } from "@/types";
 
@@ -30,15 +29,15 @@ export function DocumentCard({ doc }: { doc: Document }) {
             </div>
             <div>
               <p className="font-semibold text-sm">{docTypeLabels[doc.docType] ?? doc.docType}</p>
-              <p className="text-[#71717a] text-xs font-mono mt-0.5">{maskDocNo(doc.documentNo)}</p>
+              <p className="text-[var(--muted-fg)] text-xs font-mono mt-0.5">{maskDocNo(doc.documentNo)}</p>
               <div className="flex items-center gap-2 mt-2">
                 {doc.hasContact && (
-                  <span className="flex items-center gap-1 text-xs text-[#71717a]">
+                  <span className="flex items-center gap-1 text-xs text-[var(--muted-fg)]">
                     <Phone className="h-3 w-3" /> Contact
                   </span>
                 )}
                 {doc.hasLocation && (
-                  <span className="flex items-center gap-1 text-xs text-[#71717a]">
+                  <span className="flex items-center gap-1 text-xs text-[var(--muted-fg)]">
                     <MapPin className="h-3 w-3" /> Location
                   </span>
                 )}

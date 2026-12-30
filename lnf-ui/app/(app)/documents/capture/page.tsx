@@ -69,7 +69,7 @@ export default function CapturePage() {
           <CheckCircle className="h-16 w-16 text-[#16a34a]" />
         </motion.div>
         <h2 className="text-2xl font-bold">Document Captured!</h2>
-        <p className="text-[#71717a]">Document <span className="font-mono font-semibold">{capturedDocNo}</span> has been registered successfully.</p>
+        <p className="text-[var(--muted-fg)]">Document <span className="font-mono font-semibold text-[var(--foreground)]">{capturedDocNo}</span> has been registered successfully.</p>
         <div className="flex gap-3 mt-4">
           <Button onClick={() => router.push("/documents")}>Search Documents</Button>
           <Button variant="outline" onClick={() => { setStep(0); setDone(false); form1.reset(); form2.reset(); form3.reset(); }}>Capture Another</Button>
@@ -82,16 +82,16 @@ export default function CapturePage() {
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Capture a Document</h1>
-        <p className="text-[#71717a] text-sm mt-1">Report a document you found in {steps.length} steps</p>
+        <p className="text-[var(--muted-fg)] text-sm mt-1">Report a document you found in {steps.length} steps</p>
       </div>
 
       {/* Progress */}
       <div className="flex items-center gap-2">
         {steps.map((s, i) => (
           <div key={s} className="flex items-center gap-2 flex-1">
-            <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold shrink-0 transition-colors ${i <= step ? "bg-[#16a34a] text-white" : "bg-[#e4e4e7] text-[#71717a] dark:bg-[#27272a]"}`}>{i + 1}</div>
-            <span className={`text-xs hidden sm:block ${i === step ? "font-semibold" : "text-[#71717a]"}`}>{s}</span>
-            {i < steps.length - 1 && <div className={`h-px flex-1 ${i < step ? "bg-[#16a34a]" : "bg-[#e4e4e7] dark:bg-[#27272a]"}`} />}
+            <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold shrink-0 transition-colors ${i <= step ? "bg-[#16a34a] text-white" : "bg-[var(--border)] text-[var(--muted-fg)]"}`}>{i + 1}</div>
+            <span className={`text-xs hidden sm:block ${i === step ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-fg)]"}`}>{s}</span>
+            {i < steps.length - 1 && <div className={`h-px flex-1 ${i < step ? "bg-[#16a34a]" : "bg-[var(--border)]"}`} />}
           </div>
         ))}
       </div>
@@ -107,7 +107,7 @@ export default function CapturePage() {
                   <div className="grid grid-cols-3 gap-2">
                     {docTypes.map(({ value, label, icon: Icon }) => (
                       <button key={value} type="button" onClick={() => setDocType(value)}
-                        className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-xs font-medium transition-colors ${docType === value ? "border-[#16a34a] bg-[#16a34a]/5 text-[#16a34a]" : "border-[#e4e4e7] dark:border-[#27272a] hover:border-[#16a34a]/50"}`}>
+                        className={`flex flex-col items-center gap-2 p-3 rounded-xl border text-xs font-medium transition-colors ${docType === value ? "border-[#16a34a] bg-[#16a34a]/5 text-[#16a34a]" : "border-[var(--border)] text-[var(--foreground)] hover:border-[#16a34a]/50"}`}>
                         <Icon className="h-5 w-5" />{label}
                       </button>
                     ))}

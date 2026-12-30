@@ -26,7 +26,7 @@ export function DocumentDetail({ params }: { params: Promise<{ id: string }> }) 
 
   const { data: doc, isLoading } = useQuery<Document | null>({
     queryKey: ["doc-detail", id],
-    queryFn: async () => null, // Replace with GET /document/{id} when available
+    queryFn: async () => null,
     enabled: false,
   });
 
@@ -73,8 +73,8 @@ export function DocumentDetail({ params }: { params: Promise<{ id: string }> }) 
 
       {!doc && (
         <Card>
-          <CardContent className="p-8 text-center text-[#71717a]">
-            <p className="font-medium">Document #{id}</p>
+          <CardContent className="p-8 text-center text-[var(--muted-fg)]">
+            <p className="font-medium text-[var(--foreground)]">Document #{id}</p>
             <p className="text-sm mt-1">Use the search page to look up a document by type and number.</p>
             <Button className="mt-4" onClick={() => router.push("/documents")}>Search Documents</Button>
           </CardContent>
@@ -89,8 +89,8 @@ export function DocumentDetail({ params }: { params: Promise<{ id: string }> }) 
               <StatusBadge status={doc.status} />
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-4 text-sm">
-              <div><p className="text-[#71717a]">Type</p><p className="font-medium">{doc.docType}</p></div>
-              <div><p className="text-[#71717a]">Number</p><p className="font-mono font-medium">{doc.documentNo}</p></div>
+              <div><p className="text-[var(--muted-fg)]">Type</p><p className="font-medium">{doc.docType}</p></div>
+              <div><p className="text-[var(--muted-fg)]">Number</p><p className="font-mono font-medium">{doc.documentNo}</p></div>
             </CardContent>
           </Card>
 
@@ -100,11 +100,11 @@ export function DocumentDetail({ params }: { params: Promise<{ id: string }> }) 
               <div className="flex items-center gap-2">
                 {timelineSteps.map((s, i) => (
                   <div key={s} className="flex items-center gap-1 flex-1">
-                    <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs shrink-0 ${i <= timelineSteps.indexOf(doc.status) ? "bg-[#16a34a] text-white" : "bg-[#e4e4e7] dark:bg-[#27272a] text-[#71717a]"}`}>
+                    <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs shrink-0 ${i <= timelineSteps.indexOf(doc.status) ? "bg-[#16a34a] text-white" : "bg-[var(--border)] text-[var(--muted-fg)]"}`}>
                       {i + 1}
                     </div>
-                    <span className="text-xs hidden sm:block text-[#71717a]">{s}</span>
-                    {i < timelineSteps.length - 1 && <div className="h-px flex-1 bg-[#e4e4e7] dark:bg-[#27272a]" />}
+                    <span className="text-xs hidden sm:block text-[var(--muted-fg)]">{s}</span>
+                    {i < timelineSteps.length - 1 && <div className="h-px flex-1 bg-[var(--border)]" />}
                   </div>
                 ))}
               </div>
@@ -123,7 +123,7 @@ export function DocumentDetail({ params }: { params: Promise<{ id: string }> }) 
                 <>
                   <div className="flex gap-2 w-full">
                     <input type="date" value={dobInput} onChange={(e) => setDobInput(e.target.value)}
-                      className="flex h-10 rounded-lg border border-[#e4e4e7] dark:border-[#27272a] bg-transparent px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a]" />
+                      className="flex h-10 rounded-lg border border-[var(--border)] bg-[var(--input-bg)] text-[var(--foreground)] px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a]" />
                     <Button onClick={() => claimMutation.mutate({ docNo: doc.documentNo, dob: dobInput })} disabled={!dobInput || claimMutation.isPending}>
                       Verify Ownership
                     </Button>

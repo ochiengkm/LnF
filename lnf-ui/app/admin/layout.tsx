@@ -10,13 +10,13 @@ const adminLinks = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f4f4f5] dark:bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[var(--background)]">
       <Navbar />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex gap-6">
         <aside className="hidden md:flex flex-col gap-1 w-48 shrink-0">
           {adminLinks.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href}
-              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[#71717a] hover:text-foreground hover:bg-white dark:hover:bg-[#18181b] transition-colors">
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[var(--muted-fg)] hover:text-[var(--foreground)] hover:bg-[var(--surface)] transition-colors">
               <Icon className="h-4 w-4" />{label}
             </Link>
           ))}

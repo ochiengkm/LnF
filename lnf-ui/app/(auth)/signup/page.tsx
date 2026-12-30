@@ -58,14 +58,14 @@ export default function SignupPage() {
   const strength = passwordStrength(pw);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] dark:bg-[#0a0a0a] px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Link href="/" className="flex justify-center mb-4">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#16a34a] text-white font-bold text-lg">L</span>
           </Link>
           <CardTitle className="text-2xl">Create Finder Account</CardTitle>
-          <p className="text-sm text-[#71717a]">Register to report found documents</p>
+          <p className="text-sm text-[var(--muted-fg)]">Register to report found documents</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -86,7 +86,7 @@ export default function SignupPage() {
               <div className="relative">
                 <Input id="password" type={showPw ? "text" : "password"} placeholder="••••••••"
                   {...register("password", { onChange: (e) => setPw(e.target.value) })} />
-                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a]" aria-label="Toggle password">
+                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-fg)]" aria-label="Toggle password">
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
@@ -94,10 +94,10 @@ export default function SignupPage() {
                 <div className="flex items-center gap-2 mt-1">
                   <div className="flex gap-1 flex-1">
                     {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= strength ? strengthColors[strength] : "bg-[#e4e4e7]")} />
+                      <div key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= strength ? strengthColors[strength] : "bg-[var(--border)]")} />
                     ))}
                   </div>
-                  <span className="text-xs text-[#71717a]">{strengthLabels[strength]}</span>
+                  <span className="text-xs text-[var(--muted-fg)]">{strengthLabels[strength]}</span>
                 </div>
               )}
               {errors.password && <p className="text-xs text-[#dc2626]">{errors.password.message}</p>}
@@ -114,7 +114,7 @@ export default function SignupPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-[#71717a] mt-6">
+          <p className="text-center text-sm text-[var(--muted-fg)] mt-6">
             Already have an account?{" "}
             <Link href="/login" className="text-[#16a34a] font-medium hover:underline">Sign in</Link>
           </p>

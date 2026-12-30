@@ -3,14 +3,13 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Search, Trash2, UserPlus } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { deleteUser, registerAdmin } from "@/lib/services";
+import { deleteUser } from "@/lib/services";
 
-// Placeholder data — replace with real API query
 const mockUsers = [
   { id: 1, username: "alice", email: "alice@example.com", role: "FINDER", joined: "2024-01-15" },
   { id: 2, username: "bob", email: "bob@example.com", role: "SEEKER", joined: "2024-02-20" },
@@ -46,7 +45,7 @@ export default function AdminUsersPage() {
       <Card>
         <CardHeader>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717a]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
             <Input className="pl-9" placeholder="Search users..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search users" />
           </div>
         </CardHeader>
@@ -54,19 +53,19 @@ export default function AdminUsersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#e4e4e7] dark:border-[#27272a]">
+                <tr className="border-b border-[var(--border)]">
                   {["Username", "Email", "Role", "Joined", ""].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-medium text-[#71717a]">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left font-medium text-[var(--muted-fg)]">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((u) => (
-                  <tr key={u.id} className="border-b border-[#e4e4e7] dark:border-[#27272a] hover:bg-[#f4f4f5] dark:hover:bg-[#18181b] transition-colors">
+                  <tr key={u.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)] transition-colors">
                     <td className="px-4 py-3 font-medium">{u.username}</td>
-                    <td className="px-4 py-3 text-[#71717a]">{u.email}</td>
+                    <td className="px-4 py-3 text-[var(--muted-fg)]">{u.email}</td>
                     <td className="px-4 py-3"><Badge variant={roleVariant[u.role] ?? "default"}>{u.role}</Badge></td>
-                    <td className="px-4 py-3 text-[#71717a]">{u.joined}</td>
+                    <td className="px-4 py-3 text-[var(--muted-fg)]">{u.joined}</td>
                     <td className="px-4 py-3">
                       {u.role !== "ADMIN" && (
                         <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(u.username)} aria-label={`Delete ${u.username}`}>
@@ -79,7 +78,7 @@ export default function AdminUsersPage() {
               </tbody>
             </table>
             {filtered.length === 0 && (
-              <p className="text-center py-8 text-[#71717a] text-sm">No users found.</p>
+              <p className="text-center py-8 text-[var(--muted-fg)] text-sm">No users found.</p>
             )}
           </div>
         </CardContent>

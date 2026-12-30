@@ -40,14 +40,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f4f4f5] dark:bg-[#0a0a0a] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Link href="/" className="flex justify-center mb-4">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#16a34a] text-white font-bold text-lg">L</span>
           </Link>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
-          <p className="text-sm text-[#71717a]">Sign in to your LnF account</p>
+          <p className="text-sm text-[var(--muted-fg)]">Sign in to your LnF account</p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
@@ -61,7 +61,7 @@ export default function LoginPage() {
               <Label htmlFor="password">Password</Label>
               <div className="relative">
                 <Input id="password" type={showPw ? "text" : "password"} placeholder="••••••••" {...register("password")} aria-invalid={!!errors.password} />
-                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-foreground" aria-label={showPw ? "Hide password" : "Show password"}>
+                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-fg)] hover:text-[var(--foreground)]" aria-label={showPw ? "Hide password" : "Show password"}>
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
@@ -73,11 +73,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-[#71717a] mt-6">
+          <p className="text-center text-sm text-[var(--muted-fg)] mt-6">
             Don&apos;t have an account?{" "}
             <Link href="/signup" className="text-[#16a34a] font-medium hover:underline">Sign up as Finder</Link>
           </p>
-          <p className="text-center text-sm text-[#71717a] mt-2">
+          <p className="text-center text-sm text-[var(--muted-fg)] mt-2">
             Looking for your document?{" "}
             <Link href="/signup/seeker" className="text-[#16a34a] font-medium hover:underline">Register as Seeker</Link>
           </p>

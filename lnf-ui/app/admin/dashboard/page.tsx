@@ -29,7 +29,6 @@ export default function AdminDashboardPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Admin Dashboard</h1>
 
-      {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {kpis.map(({ label, value, icon: Icon, color }) => (
           <Card key={label}>
@@ -37,23 +36,22 @@ export default function AdminDashboardPage() {
               <Icon className={`h-6 w-6 ${color}`} />
               <div>
                 <p className="text-2xl font-bold">{value}</p>
-                <p className="text-xs text-[#71717a]">{label}</p>
+                <p className="text-xs text-[var(--muted-fg)]">{label}</p>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader><CardTitle>Documents Captured Over Time</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={lineData}>
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "var(--muted-fg)" }} />
+                <YAxis tick={{ fontSize: 12, fill: "var(--muted-fg)" }} />
+                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }} />
                 <Line type="monotone" dataKey="docs" stroke="#16a34a" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -68,7 +66,7 @@ export default function AdminDashboardPage() {
                 <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name }) => name}>
                   {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }} />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>

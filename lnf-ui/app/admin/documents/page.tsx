@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StatusBadge } from "@/components/documents/status-badge";
 import type { DocumentStatus, DocumentType } from "@/types";
 
-// Placeholder data
 const mockDocs = [
   { id: 1, documentNo: "12345678", docType: "NATIONAL_ID" as DocumentType, status: "FOUND" as DocumentStatus, finderUsername: "alice", createdAt: "2024-06-01" },
   { id: 2, documentNo: "A1234567", docType: "PASSPORT" as DocumentType, status: "DELIVERED" as DocumentStatus, finderUsername: "bob", createdAt: "2024-06-05" },
@@ -50,7 +49,7 @@ export default function AdminDocumentsPage() {
         <CardHeader>
           <div className="flex gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#71717a]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
               <Input className="pl-9" placeholder="Search by number or finder..." value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -65,7 +64,7 @@ export default function AdminDocumentsPage() {
           </div>
           {selected.length > 0 && (
             <div className="flex items-center gap-2 mt-2">
-              <span className="text-sm text-[#71717a]">{selected.length} selected</span>
+              <span className="text-sm text-[var(--muted-fg)]">{selected.length} selected</span>
               <Button variant="danger" size="sm" onClick={() => setSelected([])}><Trash2 className="h-3 w-3" />Delete Selected</Button>
             </div>
           )}
@@ -74,27 +73,27 @@ export default function AdminDocumentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#e4e4e7] dark:border-[#27272a]">
+                <tr className="border-b border-[var(--border)]">
                   <th className="px-4 py-3 w-8"><input type="checkbox" onChange={(e) => setSelected(e.target.checked ? filtered.map((d) => d.id) : [])} /></th>
                   {["Doc No", "Type", "Status", "Finder", "Date"].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-medium text-[#71717a]">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left font-medium text-[var(--muted-fg)]">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((d) => (
-                  <tr key={d.id} className="border-b border-[#e4e4e7] dark:border-[#27272a] hover:bg-[#f4f4f5] dark:hover:bg-[#18181b] transition-colors">
+                  <tr key={d.id} className="border-b border-[var(--border)] hover:bg-[var(--surface-raised)] transition-colors">
                     <td className="px-4 py-3"><input type="checkbox" checked={selected.includes(d.id)} onChange={() => toggleSelect(d.id)} /></td>
                     <td className="px-4 py-3 font-mono font-medium">{d.documentNo}</td>
-                    <td className="px-4 py-3 text-[#71717a]">{d.docType.replace(/_/g, " ")}</td>
+                    <td className="px-4 py-3 text-[var(--muted-fg)]">{d.docType.replace(/_/g, " ")}</td>
                     <td className="px-4 py-3"><StatusBadge status={d.status} /></td>
-                    <td className="px-4 py-3 text-[#71717a]">{d.finderUsername}</td>
-                    <td className="px-4 py-3 text-[#71717a]">{d.createdAt}</td>
+                    <td className="px-4 py-3 text-[var(--muted-fg)]">{d.finderUsername}</td>
+                    <td className="px-4 py-3 text-[var(--muted-fg)]">{d.createdAt}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {filtered.length === 0 && <p className="text-center py-8 text-[#71717a] text-sm">No documents found.</p>}
+            {filtered.length === 0 && <p className="text-center py-8 text-[var(--muted-fg)] text-sm">No documents found.</p>}
           </div>
         </CardContent>
       </Card>

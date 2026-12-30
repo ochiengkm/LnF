@@ -34,9 +34,7 @@ export default function ProfilePage() {
     resolver: zodResolver(schema),
   });
 
-  const onSave = async () => {
-    toast.success("Profile updated.");
-  };
+  const onSave = async () => { toast.success("Profile updated."); };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -56,7 +54,6 @@ export default function ProfilePage() {
     <div className="max-w-2xl mx-auto flex flex-col gap-6">
       <h1 className="text-2xl font-bold">Profile</h1>
 
-      {/* Avatar + info */}
       <Card>
         <CardContent className="p-6 flex items-center gap-4">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#16a34a] text-white text-2xl font-bold shrink-0">
@@ -69,7 +66,6 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Edit details */}
       <Card>
         <CardHeader><CardTitle>Edit Details</CardTitle></CardHeader>
         <CardContent>
@@ -91,13 +87,12 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Danger zone */}
       <Card className="border-[#dc2626]/30">
         <CardHeader><CardTitle className="text-[#dc2626]">Danger Zone</CardTitle></CardHeader>
         <CardContent className="flex items-center justify-between">
           <div>
             <p className="font-medium text-sm">Delete Account</p>
-            <p className="text-xs text-[#71717a]">Permanently remove your account and all data.</p>
+            <p className="text-xs text-[var(--muted-fg)]">Permanently remove your account and all data.</p>
           </div>
           <Button variant="danger" onClick={() => setDeleteOpen(true)}>Delete Account</Button>
         </CardContent>
