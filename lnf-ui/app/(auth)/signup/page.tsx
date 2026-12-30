@@ -20,6 +20,7 @@ const schema = z.object({
   phone: z.string().min(10, "Invalid phone number"),
   password: z.string().min(8, "Min 8 characters"),
   confirmPassword: z.string(),
+  terms: z.boolean().refine((v) => v === true, { message: "You must accept the terms" }),
 }).refine((d) => d.password === d.confirmPassword, { message: "Passwords don't match", path: ["confirmPassword"] });
 
 type FormData = z.infer<typeof schema>;
@@ -107,6 +108,16 @@ export default function SignupPage() {
               <Label htmlFor="confirmPassword">Confirm Password</Label>
               <Input id="confirmPassword" type="password" placeholder="••••••••" {...register("confirmPassword")} />
               {errors.confirmPassword && <p className="text-xs text-[#dc2626]">{errors.confirmPassword.message}</p>}
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <input id="terms" type="checkbox" {...register("terms")} className="h-4 w-4 rounded border-[var(--border)] accent-[#16a34a]" />
+                <label htmlFor="terms" className="text-sm text-[var(--muted-fg)] cursor-pointer">
+                  I agree to the <span className="text-[#16a34a] font-medium">Terms &amp; Conditions</span>
+                </label>
+              </div>
+              {errors.terms && <p className="text-xs text-[#dc2626]">{errors.terms.message}</p>}
             </div>
 
             <Button type="submit" className="w-full mt-2" disabled={isSubmitting}>

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { Search, FileSearch } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -64,7 +65,18 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {data && !isLoading && <DocumentCard doc={data} />}
+      {data && !isLoading && (
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+          <DocumentCard doc={data} />
+          <div className="mt-3 flex justify-end">
+            <Button asChild>
+              <Link href={`/signup/seeker?docType=${data.docType}&documentNo=${data.documentNo}`}>
+                Claim this document →
+              </Link>
+            </Button>
+          </div>
+        </motion.div>
+      )}
 
       {isError && debouncedNo.length >= 3 && (
         <div className="flex flex-col items-center py-16 text-center text-[var(--muted-fg)]">

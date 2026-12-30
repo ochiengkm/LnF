@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,8 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { captureDocument, setContact, setLocation } from "@/lib/services";
 import type { DocumentType } from "@/types";
+
+const MapPinPicker = dynamic(
+  () => import("@/components/maps/map-pin-picker").then((m) => m.MapPinPicker),
+  { ssr: false, loading: () => <Skeleton className="h-56 w-full rounded-xl" /> }
+);
 
 const docTypes: { value: DocumentType; label: string; icon: React.ElementType }[] = [
   { value: "NATIONAL_ID", label: "National ID", icon: CreditCard },
@@ -25,7 +32,7 @@ const docTypes: { value: DocumentType; label: string; icon: React.ElementType }[
 
 const step1Schema = z.object({ documentNo: z.string().min(3, "Required"), ownerName: z.string().optional() });
 const step2Schema = z.object({ contactName: z.string().min(2, "Required"), contactPhone: z.string().min(10, "Required"), contactEmail: z.string().email().optional().or(z.literal("")) });
-const step3Schema = z.object({ latitude: z.string().min(1, "Required"), longitude: z.string().min(1, "Required"), description: z.string().optional() });
+const step3Schema = z.object({ description: z.string().optional() });
 
 type Step1 = z.infer<typeof step1Schema>;
 type Step2 = z.infer<typeof step2Schema>;
@@ -33,12 +40,19 @@ type Step3 = z.infer<typeof step3Schema>;
 
 const steps = ["Document Details", "Contact Info", "Drop-off Location", "Review & Submit"];
 
+const slideVariants = {
+  enter: { opacity: 0, x: 30 },
+  center: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -30 },
+};
+
 export default function CapturePage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [docType, setDocType] = useState<DocumentType>("NATIONAL_ID");
   const [s1, setS1] = useState<Step1 | null>(null);
   const [s2, setS2] = useState<Step2 | null>(null);
+  const [pickedCoords, setPickedCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [capturedDocNo, setCapturedDocNo] = useState("");
   const [done, setDone] = useState(false);
 
@@ -49,12 +63,13 @@ export default function CapturePage() {
   const onStep1 = (data: Step1) => { setS1(data); setStep(1); };
   const onStep2 = (data: Step2) => { setS2(data); setStep(2); };
   const onStep3 = async (data: Step3) => {
+    if (!pickedCoords) { toast.error("Please pick a location on the map."); return; }
     try {
       const res = await captureDocument(docType, { documentNo: s1!.documentNo, ownerName: s1!.ownerName ?? "" });
       const docNo = res.data.documentNo;
       setCapturedDocNo(docNo);
       await setContact(docNo, { name: s2!.contactName, phone: s2!.contactPhone, email: s2!.contactEmail });
-      await setLocation(docNo, { latitude: parseFloat(data.latitude), longitude: parseFloat(data.longitude), description: data.description });
+      await setLocation(docNo, { latitude: pickedCoords.lat, longitude: pickedCoords.lng, description: data.description });
       setStep(3);
       setDone(true);
     } catch {
@@ -72,7 +87,7 @@ export default function CapturePage() {
         <p className="text-[var(--muted-fg)]">Document <span className="font-mono font-semibold text-[var(--foreground)]">{capturedDocNo}</span> has been registered successfully.</p>
         <div className="flex gap-3 mt-4">
           <Button onClick={() => router.push("/documents")}>Search Documents</Button>
-          <Button variant="outline" onClick={() => { setStep(0); setDone(false); form1.reset(); form2.reset(); form3.reset(); }}>Capture Another</Button>
+          <Button variant="outline" onClick={() => { setStep(0); setDone(false); setPickedCoords(null); form1.reset(); form2.reset(); form3.reset(); }}>Capture Another</Button>
         </div>
       </div>
     );
@@ -85,20 +100,20 @@ export default function CapturePage() {
         <p className="text-[var(--muted-fg)] text-sm mt-1">Report a document you found in {steps.length} steps</p>
       </div>
 
-      {/* Progress */}
+      {/* Progress bar */}
       <div className="flex items-center gap-2">
         {steps.map((s, i) => (
           <div key={s} className="flex items-center gap-2 flex-1">
             <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold shrink-0 transition-colors ${i <= step ? "bg-[#16a34a] text-white" : "bg-[var(--border)] text-[var(--muted-fg)]"}`}>{i + 1}</div>
             <span className={`text-xs hidden sm:block ${i === step ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-fg)]"}`}>{s}</span>
-            {i < steps.length - 1 && <div className={`h-px flex-1 ${i < step ? "bg-[#16a34a]" : "bg-[var(--border)]"}`} />}
+            {i < steps.length - 1 && <div className={`h-px flex-1 transition-colors ${i < step ? "bg-[#16a34a]" : "bg-[var(--border)]"}`} />}
           </div>
         ))}
       </div>
 
       <AnimatePresence mode="wait">
         {step === 0 && (
-          <motion.div key="s0" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+          <motion.div key="s0" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.2 }}>
             <Card>
               <CardHeader><CardTitle>Document Details</CardTitle></CardHeader>
               <CardContent className="flex flex-col gap-4">
@@ -131,7 +146,7 @@ export default function CapturePage() {
         )}
 
         {step === 1 && (
-          <motion.div key="s1" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+          <motion.div key="s1" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.2 }}>
             <Card>
               <CardHeader><CardTitle>Your Contact Information</CardTitle></CardHeader>
               <CardContent>
@@ -158,30 +173,19 @@ export default function CapturePage() {
         )}
 
         {step === 2 && (
-          <motion.div key="s2" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
+          <motion.div key="s2" variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.2 }}>
             <Card>
               <CardHeader><CardTitle>Drop-off Location</CardTitle></CardHeader>
               <CardContent>
                 <form onSubmit={form3.handleSubmit(onStep3)} className="flex flex-col gap-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="latitude">Latitude</Label>
-                      <Input id="latitude" placeholder="-1.2921" {...form3.register("latitude")} />
-                      {form3.formState.errors.latitude && <p className="text-xs text-[#dc2626]">{form3.formState.errors.latitude.message}</p>}
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="longitude">Longitude</Label>
-                      <Input id="longitude" placeholder="36.8219" {...form3.register("longitude")} />
-                      {form3.formState.errors.longitude && <p className="text-xs text-[#dc2626]">{form3.formState.errors.longitude.message}</p>}
-                    </div>
-                  </div>
+                  <MapPinPicker onPick={(lat, lng) => setPickedCoords({ lat, lng })} />
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="description">Location Description</Label>
                     <Input id="description" placeholder="e.g. Nairobi CBD, Tom Mboya Street" {...form3.register("description")} />
                   </div>
                   <div className="flex gap-3">
                     <Button type="button" variant="outline" onClick={() => setStep(1)} className="flex-1">← Back</Button>
-                    <Button type="submit" className="flex-1">Submit →</Button>
+                    <Button type="submit" className="flex-1" disabled={!pickedCoords}>Submit →</Button>
                   </div>
                 </form>
               </CardContent>

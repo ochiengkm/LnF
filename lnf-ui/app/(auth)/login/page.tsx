@@ -17,6 +17,7 @@ import { login } from "@/lib/services";
 const schema = z.object({
   username: z.string().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
+  rememberMe: z.boolean().optional(),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -32,6 +33,8 @@ export default function LoginPage() {
   const onSubmit = async (data: FormData) => {
     try {
       const res = await login(data.username, data.password);
+      const maxAge = data.rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24 * 7;
+      document.cookie = `token=${encodeURIComponent(res.data.token)}; path=/; max-age=${maxAge}; SameSite=Strict`;
       setUser(res.data.username, res.data.role, res.data.token);
       router.push("/dashboard");
     } catch {
@@ -66,6 +69,11 @@ export default function LoginPage() {
                 </button>
               </div>
               {errors.password && <p className="text-xs text-[#dc2626]">{errors.password.message}</p>}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input id="rememberMe" type="checkbox" {...register("rememberMe")} className="h-4 w-4 rounded border-[var(--border)] accent-[#16a34a]" />
+              <label htmlFor="rememberMe" className="text-sm text-[var(--muted-fg)] cursor-pointer">Remember me</label>
             </div>
 
             <Button type="submit" className="w-full mt-2" disabled={isSubmitting}>

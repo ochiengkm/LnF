@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Upload, Search, FileText, CheckCircle, Clock, Package, RotateCcw } from "lucide-react";
+import { Upload, Search, FileText, CheckCircle, Clock, Package, RotateCcw, Bell } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,8 +41,14 @@ export default function DashboardPage() {
                 </Badge>
               )}
             </div>
-            <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-full bg-white/20 text-3xl font-bold">
-              {user?.username?.[0]?.toUpperCase() ?? "U"}
+            <div className="flex items-center gap-3">
+              <button className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-colors" aria-label="Notifications">
+                <Bell className="h-5 w-5 text-white" />
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#dc2626] text-[10px] font-bold text-white">0</span>
+              </button>
+              <div className="hidden sm:flex h-16 w-16 items-center justify-center rounded-full bg-white/20 text-3xl font-bold">
+                {user?.username?.[0]?.toUpperCase() ?? "U"}
+              </div>
             </div>
           </CardContent>
         </Card>

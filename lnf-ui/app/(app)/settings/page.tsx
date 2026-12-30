@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
-import { Moon, Sun, Globe } from "lucide-react";
+import { Moon, Sun, Globe, Bell } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function SettingsPage() {
   const [dark, setDark] = useState(false);
   const [lang, setLang] = useState<"en" | "sw">("en");
+  const [notifEmail, setNotifEmail] = useState(true);
+  const [notifActivity, setNotifActivity] = useState(true);
 
   const toggleDark = () => {
     document.documentElement.classList.toggle("dark");
@@ -38,7 +40,35 @@ export default function SettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Language</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Notifications</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {[
+            { id: "notifEmail", label: "Email Notifications", desc: "Receive updates about your documents via email", value: notifEmail, set: setNotifEmail },
+            { id: "notifActivity", label: "Activity Alerts", desc: "Get notified when a document status changes", value: notifActivity, set: setNotifActivity },
+          ].map(({ id, label, desc, value, set }) => (
+            <div key={id} className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Bell className="h-5 w-5" />
+                <div>
+                  <p className="font-medium text-sm">{label}</p>
+                  <p className="text-xs text-[#71717a]">{desc}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => set((v) => !v)}
+                role="switch"
+                aria-checked={value}
+                aria-label={label}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] ${value ? "bg-[#16a34a]" : "bg-[#e4e4e7] dark:bg-[#27272a]"}`}
+              >
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${value ? "translate-x-6" : "translate-x-1"}`} />
+              </button>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardContent className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Globe className="h-5 w-5" />

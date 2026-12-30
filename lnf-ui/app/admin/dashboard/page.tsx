@@ -1,6 +1,9 @@
 "use client";
-import { Users, FileText, TrendingUp, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { Users, FileText, TrendingUp, UserCheck, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, PieChart, Pie, Cell } from "recharts";
 
 const kpis = [
@@ -23,6 +26,21 @@ const pieData = [
   { name: "Health Card", value: 8 },
 ];
 const PIE_COLORS = ["#16a34a", "#3b82f6", "#f59e0b", "#8b5cf6", "#ec4899"];
+
+const recentUsers = [
+  { username: "alice", role: "FINDER", joined: "2024-06-01" },
+  { username: "bob", role: "SEEKER", joined: "2024-06-03" },
+  { username: "carol", role: "FINDER", joined: "2024-06-05" },
+];
+
+const roleVariant: Record<string, "admin" | "finder" | "seeker"> = {
+  ADMIN: "admin", FINDER: "finder", SEEKER: "seeker",
+};
+
+const quickLinks = [
+  { href: "/admin/users", label: "Manage Users", icon: Users },
+  { href: "/admin/documents", label: "Manage Documents", icon: FileText },
+];
 
 export default function AdminDashboardPage() {
   return (
@@ -69,6 +87,55 @@ export default function AdminDashboardPage() {
                 <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8 }} />
               </PieChart>
             </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Recent registrations */}
+        <Card>
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle>Recent Registrations</CardTitle>
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/admin/users">View all <ArrowRight className="h-3 w-3 ml-1" /></Link>
+            </Button>
+          </CardHeader>
+          <CardContent className="p-0">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)]">
+                  {["Username", "Role", "Joined"].map((h) => (
+                    <th key={h} className="px-4 py-2 text-left font-medium text-[var(--muted-fg)]">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {recentUsers.map((u) => (
+                  <tr key={u.username} className="border-b border-[var(--border)] last:border-0">
+                    <td className="px-4 py-2.5 font-medium">{u.username}</td>
+                    <td className="px-4 py-2.5"><Badge variant={roleVariant[u.role] ?? "default"}>{u.role}</Badge></td>
+                    <td className="px-4 py-2.5 text-[var(--muted-fg)]">{u.joined}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+
+        {/* Quick links */}
+        <Card>
+          <CardHeader><CardTitle>Quick Links</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {quickLinks.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href}
+                className="flex items-center justify-between rounded-lg border border-[var(--border)] px-4 py-3 hover:bg-[var(--surface-raised)] transition-colors">
+                <div className="flex items-center gap-3">
+                  <Icon className="h-4 w-4 text-[#16a34a]" />
+                  <span className="text-sm font-medium">{label}</span>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--muted-fg)]" />
+              </Link>
+            ))}
           </CardContent>
         </Card>
       </div>
